@@ -48,6 +48,8 @@ near(dims('mies')[0], 57, 0.5, 'ביתן ברצלונה אורך'); near(dims('m
 near(dims('barragan')[0], 10, 0.1, 'גילארדי רוחב'); near(dims('barragan')[1], 35, 0.1, 'גילארדי עומק'); near(dims('barragan')[2], 10.15, 0.2, 'גילארדי גובה');
 // המרחצאות בואלס לפי התוכנית: חזית של 58, עומק 33.6 עד קיר ההר.
 near(dims('zumthor')[0], 58, 0.3, 'ואלס אורך'); near(dims('zumthor')[1], 33.6, 0.3, 'ואלס עומק');
+// בניין האספה בדאקה לפי התוכנית והחתך: 160 על 190, והגוש המרכזי בגובה 155 רגל, 47.2 מ'.
+near(dims('kahn')[0], 160, 2, 'דאקה רוחב'); near(dims('kahn')[1], 190, 2, 'דאקה אורך'); near(dims('kahn')[2], 47.2, 1.5, 'דאקה גובה');
 { const c = (t) => buildGeometry(t, [55, 50, 50, 50], '#aaa').dims; /* לה לאק לפי התוכנית: בית של 16.5, ועוד סככה של 2.5 ומבואה בקצה. העומק 4.4, ועוד המדרגות אל הגג. */ near(c('lelac')[0], 20.4, 0.5, 'לה לאק אורך'); near(c('lelac')[1], 5.95, 0.4, 'לה לאק רוחב'); /* הקבנון: חדר של 3.66, קירות של 0.12, וגגון משני הצדדים. */ near(c('cabanon')[0], 4.6, 0.4, 'הקבנון'); /* סבואה לפי רשת העמודים: 19.4 על 21.5. */ near(c('savoye')[0], 19.4, 0.3, 'סבואה רוחב'); near(c('savoye')[1], 21.5, 0.3, 'סבואה עומק'); } near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
 // כלל אחד לכולם: כל מודל ממלא את משטח המדפסת, ונכנס אליו.
 const { ENTRIES } = await import('../src/data.js');
@@ -66,5 +68,9 @@ for (const e of prepare()) {
 }
 // ביתן ברצלונה הוא עדיין גוש אטום בלי גג נפרד, ומסומן כך בגלריה. הבדיקה חלה על כל מודל שיש לו גג.
 for (const it of ALL.filter((x) => x.key && buildGeometry(x.type, x.dna, '#aaa').hasRoof)) assert.ok(buildGeometry(it.type, it.dna, '#aaa', 5).geo.boundingBox.min.x < buildGeometry(it.type, it.dna, '#aaa').geo.boundingBox.min.x - 1, `${it.id}: הגג לא זז הצידה`);
+// תקציב חומר: כלל שנשבר פעמיים הפך לבדיקה. כל מודל שנבנה משרטוטים נבנה קל מההתחלה,
+// ובגודל החסכוני (צלע ארוכה של 180 מ"מ) הוא לא עובר 130 סמ"ק. מודל כבד מזה נכשל כאן, לפני המיזוג.
+const cm3 = (geo) => { const dv = new DataView(toSTL(geo, 0, 1).buffer), n = dv.getUint32(80, true); let vol = 0; for (let i = 0; i < n; i++) { const o = 84 + i * 50 + 12, q = []; for (let k = 0; k < 9; k++) q.push(dv.getFloat32(o + k * 4, true)); vol += (q[0] * (q[4] * q[8] - q[5] * q[7]) - q[1] * (q[3] * q[8] - q[5] * q[6]) + q[2] * (q[3] * q[7] - q[4] * q[6])) / 6; } return Math.abs(vol) / 1000; };
+for (const e of ENTRIES) { const pl = buildPlate(e.type, e.dna, 0, 180); if (pl.hasRoof) { const c = cm3(pl.plates[0].geo); assert.ok(c <= 130, `${e.titleEn}: ${c.toFixed(0)} סמ"ק, מעל תקציב החומר של 130`); } }
 console.log('  ' + ENTRIES.map((e) => `${e.titleEn} 1:${e.plate.ratio}`).join(', '));
 console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);

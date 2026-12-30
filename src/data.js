@@ -89,7 +89,7 @@ export const LIBRARY = [
     ],
   },
   {
-    id: 'kahn', en: "Louis Kahn", titleEn: "National Assembly Building, Dhaka", file: 'National Assembly of Bangladesh (10).jpg', wiki: 'Jatiya_Sangsad_Bhaban',
+    id: 'kahn', en: "Louis Kahn", titleEn: "National Assembly Building, Dhaka", measured: true, source: 'תוכנית הקומה הסופית של קאהן וחתך לאורך; הכיול לפי הגבהים הידועים', file: 'National Assembly of Bangladesh (10).jpg', wiki: 'Jatiya_Sangsad_Bhaban',
     also: "מכון סאלק, לה הויה, 1965; מוזיאון קימבל, פורט וורת, 1972", kind: 'אדריכל', name: 'לואי קאהן', type: 'kahn',
     typology: 'חדרים מונומנטליים ופתחי ענק',
     work: 'בניין האספה הלאומית, דאקה, 1982',
