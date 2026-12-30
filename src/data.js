@@ -154,7 +154,7 @@ export const LIBRARY = [
     thesis: 'קופסה לבנה על עמודים, ומרפסות שמצלות.',
   },
   {
-    id: 'gothic', en: "Gothic", titleEn: "Chartres Cathedral", measured: true, file: 'Notre Dame de Chartres.jpg', wiki: 'Chartres_Cathedral',
+    id: 'gothic', en: "Gothic", titleEn: "Chartres Cathedral", measured: true, source: 'התוכנית של ויולה-לה-דוק, בכיול לפי האורך הידוע; הגבהים ממקורות משניים', file: 'Notre Dame de Chartres.jpg', wiki: 'Chartres_Cathedral',
     also: "קתדרלת נוטרדאם, פריז; קתדרלת אמיין", kind: 'סגנון', name: 'גותיקה', type: 'nave',
     typology: 'קתדרלה: אולם, תומכות ומגדלים',
     work: 'קתדרלת שארטר, צרפת, המאה ה-13',

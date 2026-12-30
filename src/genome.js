@@ -15,13 +15,14 @@ import { dhaka } from './dhaka.js';
 import { boston } from './boston.js';
 import { bilbao } from './bilbao.js';
 import { heydar } from './heydar.js';
+import { chartres } from './chartres.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao, twist: heydar };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao, twist: heydar, nave: chartres };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -140,20 +141,6 @@ const T = {
         b.box(cx, y + t / 2 + ph / 2, cz + (s * (sz - 0.2)) / 2, sx, ph, 0.2);
       }
     }
-  },
-  // גותיקה: אולם, אגפים, תומכות, חוצה ושני מגדלים.
-  nave(b) {
-    const { v } = b.d, L = 16, nw = 4.6, nh = 8 + 2 * v;
-    b.block({ w: nw, h: nh, d: L, floors: 1 });
-    for (let k = 0; k < 3; k++) b.box(0, nh + 0.35 + k * 0.7, 0, nw * (1 - (k + 0.5) * 0.3), 0.7, L);
-    for (const s of [-1, 1]) {
-      b.block({ x: s * (nw / 2 + 1.2), w: 2.4, h: nh * 0.45, d: L, floors: 1, bands: 2 });
-      for (let i = 0; i < 8; i++) b.box(s * (nw / 2 + 2.4 + 0.7), nh * 0.36, -L / 2 + 1 + (i * (L - 2)) / 7, 1.4, nh * 0.72, 0.35 + 0.4 * v);
-      b.block({ x: s * 2.7, z: L / 2 + 1.3, w: 3, h: nh + 8, d: 3, floors: 4, bays: 1 });
-      for (let k = 0; k < 4; k++) b.box(s * 2.7, nh + 8 + 1 + k * 2, L / 2 + 1.3, 2.4 - k * 0.6, 2, 2.4 - k * 0.6);
-    }
-    b.block({ z: -2, w: 14, h: nh, d: nw, floors: 1 });
-    b.box(0, nh * 0.66, L / 2 + 0.05, 2.2, 2.2, 0.1, 'glow');
   },
 };
 
