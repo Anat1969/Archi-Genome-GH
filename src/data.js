@@ -30,6 +30,15 @@ export const LIBRARY = [
     work: 'כנסיית האור, איברקי, 1989',
     dna: [90, 15, 95, 85], color: '#a9a8a4',
     thesis: 'מסה סגורה שהאור חותך.',
+    // שלושה פרויקטים של אותו אדריכל: מה נשאר קבוע בגנום, ומה משתנה מבניין לבניין.
+    projects: [
+      { key: 'light', type: 'ando', title: 'כנסיית האור', place: 'איברקי, אוסקה, יפן', year: 1989, dna: [90, 15, 95, 85], measured: true,
+        file: 'Ibaraki Kasugaoka Church light cross.jpg', wiki: 'Church_of_the_Light', story: 'קופסה אחת, וצלב של אור במקום חלון.' },
+      { key: 'azuma', type: 'azuma', title: 'בית אזומה', place: 'סומיושי, אוסקה, יפן', year: 1976, dna: [95, 5, 70, 90], measured: false,
+        file: 'Azuma house.JPG', wiki: 'Row_House_in_Sumiyoshi', story: 'חזית אטומה לרחוב, וחצר פתוחה לשמיים בלב הבית.' },
+      { key: 'water', type: 'water', title: 'הכנסייה על המים', place: 'טומאמו, הוקאידו, יפן', year: 1988, dna: [70, 70, 60, 75], measured: false,
+        file: 'Church on the Water Exterior1.jpg', wiki: 'Church_on_the_Water', story: 'הקיר הרביעי נעלם, והנוף נכנס במקומו.' },
+    ],
   },
   {
     id: 'corbu', measured: true, file: '', wiki: 'Villa_Savoye',
