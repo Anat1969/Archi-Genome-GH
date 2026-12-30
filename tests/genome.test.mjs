@@ -42,7 +42,7 @@ near(dims('ando')[2], 7.6, 0.5, 'כנסיית האור גובה'); near(dims('an
 near(dims('gothic')[1], 130, 15, 'שארטר אורך'); near(dims('gothic')[2], 105, 10, 'שארטר גובה מגדל');
 near(dims('sanaa')[2], 53, 6, 'המוזיאון החדש גובה');
 near(dims('corbu')[0], 21.5, 2, 'סבואה רוחב');
-{ const c = (t) => buildGeometry(t, [55, 50, 50, 50], '#aaa').dims; near(c('lelac')[0], 16, 0.8, 'לה לאק אורך'); near(c('lelac')[1], 4, 0.5, 'לה לאק רוחב'); near(c('cabanon')[0], 3.66, 0.9, 'הקבנון'); } near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
+{ const c = (t) => buildGeometry(t, [55, 50, 50, 50], '#aaa').dims; /* לה לאק לפי התוכנית: בית של 16.5, ועוד סככה של 2.5 ומבואה בקצה. העומק 4.4, ועוד המדרגות אל הגג. */ near(c('lelac')[0], 20.4, 0.5, 'לה לאק אורך'); near(c('lelac')[1], 5.95, 0.4, 'לה לאק רוחב'); near(c('cabanon')[0], 3.66, 0.9, 'הקבנון'); } near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
 // כלל אחד לכולם: כל מודל ממלא את משטח המדפסת, ונכנס אליו.
 const { ENTRIES } = await import('../src/data.js');
 const { prepare } = await import('../src/scale.js');

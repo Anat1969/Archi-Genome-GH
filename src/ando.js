@@ -4,7 +4,7 @@ import { frame } from './kit.js';
 const PI = Math.PI, rad = (d) => (d * PI) / 180;
 
 // עוזרים: קואורדינטות השרטוט (x, z, גובה h) מומרות למודל. קיר בטון מקבל נדבכי תבנית לפי מכוון החומריות.
-function kit(b, X0, Z0, Y0, n) {
+export function kit(b, X0, Z0, Y0, n) {
   // המודל מסובב ב-180 מעלות ביחס לשרטוט, כדי שהחזית החשובה תפנה אל המצלמה. סיבוב, לא שיקוף.
   const bx = (x1, x2, z1, z2, h1, h2, c = 'mat') => b.bx(X0 - x2, X0 - x1, h1 + Y0, h2 + Y0, Z0 - z2, Z0 - z1, c);
   const wl = (x1, x2, z1, z2, h1, h2) => (n > 1 ? b.courses(X0 - x2, X0 - x1, h1 + Y0, h2 + Y0, Z0 - z2, Z0 - z1, n, 0.025, 'mat') : bx(x1, x2, z1, z2, h1, h2));

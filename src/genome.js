@@ -10,8 +10,9 @@ import * as WRIGHT from './wright.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
+import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye: CORBU.savoye, lelac: CORBU.lelac, cabanon: CORBU.cabanon, fallingwater, robie, guggenheim: WRIGHT.guggenheim, farnsworth };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye: CORBU.savoye, lelac, cabanon: CORBU.cabanon, fallingwater, robie, guggenheim: WRIGHT.guggenheim, farnsworth };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
