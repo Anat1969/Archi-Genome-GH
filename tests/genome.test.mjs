@@ -40,19 +40,18 @@ near(dims('ando')[2], 5.9, 0.4, 'כנסיית האור גובה'); near(dims('an
 near(dims('gothic')[1], 130, 15, 'שארטר אורך'); near(dims('gothic')[2], 105, 10, 'שארטר גובה מגדל');
 near(dims('sanaa')[2], 53, 6, 'המוזיאון החדש גובה');
 near(dims('corbu')[0], 21.5, 2, 'סבואה רוחב'); near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
-// שני אוספים, שני קני מידה: כל פריט נכנס למשטח המדפסת בקנה המידה של האוסף שלו.
+// כלל אחד לכולם: כל מודל ממלא את משטח המדפסת, ונכנס אליו.
 const { ENTRIES } = await import('../src/data.js');
-const { classScales } = await import('../src/scale.js');
-const sc = classScales();
-for (const e of ENTRIES) {
-  const pl = buildPlate(e.type, e.dna, sc[e.cls].ratio);
-  assert.ok(pl.fits, `${e.uid}: לא נכנס למדפסת ב-1:${sc[e.cls].ratio}, ${pl.plates.map((x) => x.size)}`);
+const { prepare } = await import('../src/scale.js');
+const { BED } = await import('../src/genome.js');
+for (const e of prepare()) {
+  const pl = e.plate, b = pl.plates[0].size;
+  assert.ok(pl.fits, `${e.uid}: לא נכנס למדפסת ב-1:${pl.ratio}, ${pl.plates.map((x) => x.size)}`);
+  const fill = Math.max(Math.min(b[0], b[1]) / BED[0], Math.max(b[0], b[1]) / BED[1], b[2] / BED[2]);
+  assert.ok(fill > 0.96, `${e.uid}: לא מנצל את המשטח, ${b}`);
   for (const x of pl.plates) assert.ok(Math.abs(x.geo.boundingBox.min.y) < 1e-6, `${e.uid}: הלוח לא על המשטח`);
+  assert.ok(e.en && e.titleEn, `${e.uid}: חסר שם באנגלית`);
 }
-// האוסף נקבע לפי גודל בלבד: עד 30 מ' מבנה, מעל זה בניין.
-const { SPLIT } = await import('../src/data.js');
-for (const e of ENTRIES) assert.equal(e.cls, Math.max(...e.dims) <= SPLIT ? 'small' : 'large', `${e.uid}: האוסף לא תואם לגודל ${Math.max(...e.dims)}`);
-for (const e of ENTRIES) assert.ok(e.en && e.titleEn, `${e.uid}: חסר שם באנגלית`);
 for (const it of ALL.filter((x) => x.key)) assert.ok(buildGeometry(it.type, it.dna, '#aaa', 5).geo.boundingBox.min.x < buildGeometry(it.type, it.dna, '#aaa').geo.boundingBox.min.x - 1, `${it.id}: הגג לא זז הצידה`);
-console.log(`  קני מידה: מבנים 1:${sc.small.ratio}, בניינים 1:${sc.large.ratio}`);
+console.log('  ' + ENTRIES.map((e) => `${e.titleEn} 1:${e.plate.ratio}`).join(', '));
 console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);
