@@ -434,7 +434,7 @@ function update() {
   $('stlMine').textContent = changed ? `הורדה: עם השינויים שלי, 1:${pl.ratio}` : 'הזיזו מכוון כדי ליצור גרסה משלכם';
   $('stlOrig').textContent = `הורדת קובץ ההדפסה: המקור`;
   const sz = pl.plates[0].size;
-  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : 'ממלא את המדפסת'}: 1:${pl.ratio}.</b> <b>קובץ אחד עם כל החלקים</b>: ${pl.hasRoof ? 'הגוף, הגג לצידו,' : 'המודל'} פיתוח השטח ואדם בגובה ${pl.person} מ"מ. גודל: ${sz[0]} × ${sz[1]} מ"מ, גובה ${sz[2]}. שטח: <b>${pl.area} סמ"ר</b>. קיר של 20 ס"מ יוצא ${pl.wall} מ"מ. ${pl.hasRoof ? '' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}`;
+  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : 'ממלא את המדפסת'}: 1:${pl.ratio}.</b> <b>קובץ אחד עם כל החלקים</b>: ${pl.hasRoof ? 'הגוף, הגג לצידו,' : 'המודל'} פיתוח השטח ואדם בגובה ${pl.person} מ"מ. גודל: ${sz[0]} × ${sz[1]} מ"מ, גובה ${sz[2]}. שטח: <b>${pl.area} סמ"ר</b>. קיר של 20 ס"מ יוצא ${pl.wall} מ"מ. ${pl.hasRoof ? '' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}${state.long === 180 && pl.ratio > 600 ? ' <b>בניין גדול: בגודל החסכוני הפרטים דקים מדי. מומלץ להדפיס בגודל המלא.</b>' : ''}`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
   if (state.mode === 'model') history.replaceState(null, '', '?' + p);
