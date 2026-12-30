@@ -11,13 +11,14 @@ import { barcelona } from './barcelona.js';
 import { gilardi } from './gilardi.js';
 import { vals } from './vals.js';
 import { newmuseum } from './newmuseum.js';
+import { dhaka } from './dhaka.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -136,15 +137,6 @@ const T = {
         b.box(cx, y + t / 2 + ph / 2, cz + (s * (sz - 0.2)) / 2, sx, ph, 0.2);
       }
     }
-  },
-  // קאהן: גוש מרכזי, מגדלי פינה, ופתח ענק אחד בכל חזית.
-  kahn(b) {
-    const { v } = b.d;
-    const h = 7 + 3 * v, gap = (1 - v) * 1.6, o = 4 + 1.6 + gap;
-    b.block({ w: 8, h, d: 8, floors: 1, bays: 1 });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.block({ x: sx * o, z: sz * o, w: 3.2, h: h + 1.5, d: 3.2, floors: 1, bays: 1 });
-    for (const [x, z, w, d] of [[o + 0.4, 0, 2.4, 4], [-o - 0.4, 0, 2.4, 4], [0, o + 0.4, 4, 2.4], [0, -o - 0.4, 4, 2.4]])
-      b.block({ x, z, w, h: h * 0.7, d, floors: 1, bays: 1 });
   },
   // ברוטליזם: קומות שמתרחבות כלפי מעלה, ושני מגדלי שירות.
   brut(b) {
