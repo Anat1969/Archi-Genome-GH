@@ -137,7 +137,7 @@ export const LIBRARY = [
     thesis: 'קיר, צבע ואור: כמעט בלי חלונות.',
   },
   {
-    id: 'brutalism', en: "Brutalism", titleEn: "Boston City Hall", file: '', wiki: 'Boston_City_Hall',
+    id: 'brutalism', en: "Brutalism", titleEn: "Boston City Hall", measured: true, source: 'חתך צפון-דרום עם סרגל קנה מידה, החזית המזרחית המקורית ותוכניות הקומות', file: '', wiki: 'Boston_City_Hall',
     also: "יחידת המגורים, מרסיי, 1952; מרכז ברביקן, לונדון, 1982",
     kind: 'סגנון', name: 'ברוטליזם', type: 'brut',
     typology: 'קומות בולטות ומגדלי שירות',

@@ -12,13 +12,14 @@ import { gilardi } from './gilardi.js';
 import { vals } from './vals.js';
 import { newmuseum } from './newmuseum.js';
 import { dhaka } from './dhaka.js';
+import { boston } from './boston.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -137,13 +138,6 @@ const T = {
         b.box(cx, y + t / 2 + ph / 2, cz + (s * (sz - 0.2)) / 2, sx, ph, 0.2);
       }
     }
-  },
-  // ברוטליזם: קומות שמתרחבות כלפי מעלה, ושני מגדלי שירות.
-  brut(b) {
-    const { v } = b.d;
-    for (let i = 0; i < 3; i++) b.block({ y: i * 3, w: 7 + i * 1.7, h: 3, d: 6 + i * 1.3, floors: 1 });
-    const gap = (1 - v) * 1.5, tw = 1.8 + 1.4 * v;
-    for (const s of [-1, 1]) b.block({ x: s * (5.2 + tw / 2 + gap), z: s * 1.5, w: tw, h: 11.5, d: tw, win: false });
   },
   // חדיד: מפלסים שמסתובבים ומשנים רוחב, בלי חזית אחת.
   twist(b) {
