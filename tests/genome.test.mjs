@@ -45,7 +45,8 @@ const { ENTRIES } = await import('../src/data.js');
 const { prepare } = await import('../src/scale.js');
 const { BED } = await import('../src/genome.js');
 for (const e of prepare()) {
-  const pl = e.plate, b = pl.plates[0].size;
+  const pl = buildPlate(e.type, e.dna), b = pl.plates[0].size;
+  assert.ok(e.plate.area < pl.area * 0.6, `${e.uid}: הגרסה החסכונית לא חוסכת שטח`);
   assert.ok(pl.fits, `${e.uid}: לא נכנס למדפסת ב-1:${pl.ratio}, ${pl.plates.map((x) => x.size)}`);
   const fill = Math.max(Math.min(b[0], b[1]) / BED[0], Math.max(b[0], b[1]) / BED[1], b[2] / BED[2]);
   assert.ok(fill > 0.96, `${e.uid}: לא מנצל את המשטח, ${b}`);

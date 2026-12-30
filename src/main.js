@@ -12,7 +12,7 @@ const fmt = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 // ---------- מצב ----------
 const q = new URLSearchParams(location.search);
 const state = { item: byId(q.get('g')), dna: null, mm: +q.get('mm') || 100, mode: ['gallery', 'compare'].includes(q.get('v')) ? q.get('v') : q.get('v') === 'table' ? 'gallery' : 'model',
-  sort: 'size', cmp: [q.get('a') || 'ando:light', q.get('b') || 'kahn'], sameScale: false, lift: false, uid: '' };
+  sort: 'size', cmp: [q.get('a') || 'ando:light', q.get('b') || 'kahn'], sameScale: false, long: 180, lift: false, uid: '' };
 const fromUrl = (q.get('d') || '').split('.').map(Number);
 state.dna = fromUrl.length === 4 && fromUrl.every((n) => n >= 0 && n <= 100) ? fromUrl : [...state.item.dna];
 
@@ -401,11 +401,11 @@ function update() {
     const [w, d, h] = info.dims;
     $('scaleKey').innerHTML = `במטרים: ${fmt(w)} × ${fmt(d)}, גובה ${fmt(h)}. ${item.measured ? 'לפי מידות הבניין' : 'המידות הן הערכה'}. הפס הכהה: ${info.bar.len} מ'. הדמות: 1.75 מ'.`;
   }
-  const pl = buildPlate(item.type, dna);
+  const pl = buildPlate(item.type, dna, 0, state.long);
   $('stlMine').disabled = !changed;
   $('stlMine').textContent = changed ? `הורדה: עם השינויים שלי, 1:${pl.ratio}` : 'הזיזו מכוון כדי ליצור גרסה משלכם';
   $('stlOrig').textContent = `הורדת קובצי ההדפסה: המקור`;
-  $('printInfo').innerHTML = `<b>ממלא את המדפסת: 1:${pl.ratio}.</b> ${pl.plates.map((x) => `${x.name === 'roof' ? 'גג, קובץ נפרד' : x.name === 'body' ? 'גוף עם פיתוח השטח' : 'מודל שלם'}: ${x.size[0]} × ${x.size[1]} מ"מ, גובה ${x.size[2]}`).join('; ')}. קיר של 20 ס"מ יוצא <b>${pl.wall} מ"מ</b>. ${pl.hasRoof ? 'הגג מודפס הפוך, ומונח מלמעלה.' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}`;
+  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : 'ממלא את המדפסת'}: 1:${pl.ratio}.</b> שטח על המשטח: <b>${pl.area} סמ"ר</b>. זמן ההדפסה תלוי בעיקר בשטח הזה. ${pl.plates.map((x) => `${x.name === 'roof' ? 'גג, קובץ נפרד' : x.name === 'body' ? 'גוף עם פיתוח השטח' : 'מודל שלם'}: ${x.size[0]} × ${x.size[1]} מ"מ, גובה ${x.size[2]}`).join('; ')}. קיר של 20 ס"מ יוצא <b>${pl.wall} מ"מ</b>. ${pl.hasRoof ? 'הגג מודפס הפוך, ומונח מלמעלה.' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
   if (state.mode === 'model') history.replaceState(null, '', '?' + p);
@@ -422,7 +422,7 @@ $('liftBtn').onclick = () => {
   camera.position.set(controls.target.x + d * side, controls.target.y + d * up, controls.target.z + d * side);
 };
 function download(dna, tag) {
-  const pl = buildPlate(state.item.type, dna);
+  const pl = buildPlate(state.item.type, dna, 0, state.long);
   pl.plates.forEach((x, n) => setTimeout(() => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
@@ -442,6 +442,13 @@ function flash(btn, text) {
   btn.textContent = text;
   setTimeout(() => (btn.textContent = old), 1600);
 }
+$('sizes').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.long = +b.dataset.long;
+  [...$('sizes').children].forEach((x) => x.classList.toggle('on', x === b));
+  update();
+});
 $('stlMine').onclick = () => download(state.dna, 'mine');
 $('stlOrig').onclick = () => download(state.item.dna, 'source');
 
