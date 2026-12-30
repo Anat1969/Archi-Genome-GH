@@ -129,7 +129,7 @@ export const LIBRARY = [
     thesis: 'קלילות: קופסאות לבנות שכמעט אין להן חומר.',
   },
   {
-    id: 'barragan', en: "Luis Barragán", titleEn: "Casa Gilardi", file: 'Casa gilardi.jpg', wiki: '',
+    id: 'barragan', en: "Luis Barragán", titleEn: "Casa Gilardi", measured: true, source: 'שרטוטי העבודה המקוריים של באראגן: חזיתות, חתך ותוכניות', file: 'Casa gilardi.jpg', wiki: '',
     also: "בית באראגן, מקסיקו סיטי, 1948; קואדרה סן כריסטובל, 1968", kind: 'אדריכל', name: 'לואיס באראגן', type: 'planes',
     typology: 'קירות צבע ומישורים',
     work: 'קאסה גילארדי, מקסיקו סיטי, 1976',
