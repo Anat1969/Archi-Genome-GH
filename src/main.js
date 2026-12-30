@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DIALS, LIBRARY, byId, similarity, nearest } from './data.js';
+import { DIALS, LIBRARY, byId, similarity, nearest, CLASSES, ENTRIES, PAIRS } from './data.js';
+import { classScales } from './scale.js';
 import { buildGeometry, toSTL, buildPlate } from './genome.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +11,8 @@ const fmt = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 
 // ---------- מצב ----------
 const q = new URLSearchParams(location.search);
-const state = { item: byId(q.get('g')), dna: null, mm: +q.get('mm') || 100, mode: q.get('v') === 'table' ? 'table' : 'model', ax: { y: 0, x: 1 }, trueScale: false };
+const state = { item: byId(q.get('g')), dna: null, mm: +q.get('mm') || 100, mode: ['gallery', 'compare'].includes(q.get('v')) ? q.get('v') : q.get('v') === 'table' ? 'gallery' : 'model',
+  sort: 'size', cmp: [q.get('a') || 'ando:light', q.get('b') || 'kahn'], sameScale: false, lift: false, uid: '' };
 const fromUrl = (q.get('d') || '').split('.').map(Number);
 state.dna = fromUrl.length === 4 && fromUrl.every((n) => n >= 0 && n <= 100) ? fromUrl : [...state.item.dna];
 
@@ -78,7 +80,6 @@ function rebuild(refit = false) {
   }
   $('liftBtn').hidden = !info.hasRoof;
   $('liftBtn').textContent = state.lift ? 'החזר גג' : 'הרם גג';
-  $('stlKit').hidden = !info.hasRoof;
   mesh.geometry.dispose();
   mesh.geometry = info.geo;
   figure.position.set(...info.figure);
@@ -97,101 +98,135 @@ function fit() {
   camera.position.set(dist * 0.72, dist * 0.42, dist * 0.72);
 }
 
-// ---------- טבלה: כל הספרייה בסצנה אחת, לפי שלושה צירים ----------
-const table = new THREE.Group();
-table.visible = false;
-scene.add(table);
-const CELL = 12, COLS = 5, FIT = 7.4, ROW = CELL * 2.05;
-const pedMat = new THREE.MeshStandardMaterial({ color: '#f1f0ec', roughness: 1 });
-const WHITE = new THREE.Color('#ffffff');
-let cells = null, rowInfo = [];
-function buildTable() {
-  cells = LIBRARY.map((item) => {
-    const g = buildGeometry(item.type, item.dna, item.color);
-    const m = new THREE.Mesh(g.geo, material);
-    m.castShadow = m.receiveShadow = true;
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), pedMat);
-    ped.castShadow = ped.receiveShadow = true;
-    const grp = new THREE.Group();
-    grp.add(ped, m);
-    table.add(grp);
-    const size = g.geo.boundingBox.getSize(new THREE.Vector3());
-    const btn = document.createElement('button');
-    btn.className = 'lab3';
-    btn.type = 'button';
-    btn.onclick = () => { setMode('model'); select(item); };
-    $('labels').appendChild(btn);
-    return { item, grp, m, ped, size, btn };
-  });
+// ---------- גלריה והשוואה: שני מסכים שחולקים מצלמה אחת ----------
+const sc = classScales();
+const stage = new THREE.Group();
+stage.visible = false;
+scene.add(stage);
+const CELL = 12, ROW = 27;
+const plateMat = new THREE.MeshStandardMaterial({ color: '#f1f0ec', roughness: 1 });
+const byUid = (uid) => ENTRIES.find((e) => e.uid === uid) || ENTRIES[0];
+const SORTS = [['size', 'גודל'], [0, 'נפח'], [1, 'פתח'], [2, 'אור'], [3, 'חומריות']];
+const sortVal = (e, k) => (k === 'size' ? Math.max(...e.dims) : e.dna[k]);
+let need = { w: 60, h: 40 }, tags = [];
+const v3 = new THREE.Vector3();
+
+function clearStage() {
+  stage.clear();
+  $('labels').innerHTML = '';
+  tags = [];
 }
-function layoutTable() {
-  if (!cells) buildTable();
-  const { y, x } = state.ax;
-  const z = [2, 3, 0, 1].find((i) => i !== y && i !== x); // הציר השלישי: אור, אלא אם כבר נבחר
-  $('axZ').textContent = DIALS[z].name;
-  pedMat.color.copy(WHITE).lerp(new THREE.Color(DIALS[z].color), 0.18); // הבמה בצבע הציר השלישי
-  const sorted = [...cells].sort((p, r) => p.item.dna[y] - r.item.dna[y]);
-  const rows = [sorted.slice(0, 4), sorted.slice(4, 8), sorted.slice(8)];
-  const big = Math.max(...cells.map((c) => Math.max(c.size.x, c.size.z, c.size.y)));
-  rowInfo = [];
+function addModel(e, x, z, k) {
+  const m = new THREE.Mesh(e.geo, material);
+  m.castShadow = m.receiveShadow = true;
+  m.scale.setScalar(k);
+  m.rotation.y = -0.62;
+  m.position.set(x, 0, z);
+  stage.add(m);
+  return m;
+}
+function addTag(html, x, y, z, cls, onclick) {
+  const el = document.createElement(onclick ? 'button' : 'div');
+  el.className = cls;
+  el.innerHTML = html;
+  if (onclick) { el.type = 'button'; el.onclick = onclick; }
+  $('labels').appendChild(el);
+  tags.push({ el, p: new THREE.Vector3(x, y, z), edge: cls === 'rowLab' });
+}
+
+// גלריה: מדף לכל אוסף. בתוך מדף כל הבניינים באותו קנה מידה, ולכן אפשר להשוות גודל בעין.
+function layoutGallery() {
+  clearStage();
+  const per = view.clientWidth < 700 ? 3 : 9, key = state.sort;
+  const rows = [];
+  for (const cls of Object.keys(CLASSES)) {
+    const list = ENTRIES.filter((e) => e.cls === cls).sort((p, r) => sortVal(p, key) - sortVal(r, key));
+    for (let i = 0; i < list.length; i += per) rows.push({ cls, list: list.slice(i, i + per), first: i === 0 });
+  }
   rows.forEach((row, r) => {
-    row.sort((p, w) => p.item.dna[x] - w.item.dna[x]);
-    const zc = (1 - r) * ROW; // שורה נמוכה קרובה למצלמה
-    rowInfo.push({ z: zc, lo: row[0].item.dna[y], hi: Math.max(...row.map((c) => c.item.dna[y])) });
-    row.forEach((c, i) => {
-      const ph = 0.25 + (c.item.dna[z] / 100) * 3.4;
-      const k = state.trueScale ? (FIT * 1.25) / big : FIT / Math.max(c.size.x, c.size.z, c.size.y);
-      c.grp.position.set((i - (row.length - 1) / 2) * CELL, 0, zc);
-      c.ped.scale.set(CELL * 0.7, ph, CELL * 0.7);
-      c.ped.position.y = ph / 2;
-      c.m.scale.setScalar(k);
-      c.m.rotation.y = -0.62; // מבט שלושה רבעים על כל מודל
-      c.m.position.y = ph;
-      c.anchor = new THREE.Vector3(c.grp.position.x, 0, zc + CELL * 0.4);
-      c.btn.innerHTML = `${c.item.name}<small>${DIALS[x].name} ${c.item.dna[x]} · ${DIALS[z].name} ${c.item.dna[z]}</small>`;
-      c.btn.classList.toggle('on', c.item.id === state.item.id);
+    const z = (r - (rows.length - 1) / 2) * ROW, c = sc[row.cls];
+    const cw = (per * CELL) / Math.max(row.list.length, per < 9 ? per : 5); // מדף קצר מקבל תאים רחבים יותר
+    const k = Math.min((cw * 0.86) / c.big, (ROW * 0.55) / c.tall);
+    row.list.forEach((e, i) => {
+      const x = (i - (row.list.length - 1) / 2) * cw;
+      addModel(e, x, z, k);
+      const val = key === 'size' ? `הממד הגדול: ${fmt(Math.max(...e.dims))} מ'` : `${DIALS[key].name} ${e.dna[key]}`;
+      addTag(`${e.label}<small>${val}</small>`, x, 0, z + CELL * 0.42, 'lab3' + (e.uid === state.uid ? ' on' : ''), () => { setMode('model'); select(withProject(byId(e.id), e.key)); });
     });
+    if (row.first) addTag(`<b>${CLASSES[row.cls].name}</b> · אוסף אחד, קנה מידה אחד: <b>1:${c.ratio}</b>`, -(per / 2) * CELL, 0, z - ROW * 0.4, 'rowLab');
   });
-  [...$('labels').querySelectorAll('.rowLab')].forEach((e) => e.remove());
-  rowInfo.forEach((r) => {
-    r.el = Object.assign(document.createElement('div'), { className: 'rowLab' });
-    r.el.innerHTML = `<b>${DIALS[y].name}</b> ${r.lo} עד ${r.hi}`;
-    $('labels').appendChild(r.el);
-  });
-  $('status').innerHTML = `<b>שורות:</b> ${DIALS[y].name}, מ${DIALS[y].low} (קרוב) אל ${DIALS[y].high} (רחוק). <b>בתוך שורה:</b> ${DIALS[x].name}, מ${DIALS[x].low} משמאל אל ${DIALS[x].high} מימין. <b>גובה הבמה:</b> ${DIALS[z].name}.`;
-  $('scaleKey').textContent = state.trueScale ? 'כל המודלים באותו קנה מידה. לחיצה על שם פותחת את המודל.' : 'כל מודל מוגדל לגודל התא. לחיצה על שם פותחת את המודל.';
+  need = { w: per * CELL + 3, h: (rows.length - 1) * ROW * 0.62 + 26 };
+  view.style.height = view.clientWidth < 700 ? rows.length * 120 + 'px' : '';
+  $('status').innerHTML = `כל מדף הוא <b>אוסף אחד בקנה מידה אחד</b>, ולכן הגדלים בו אמיתיים זה מול זה. הסדר: מהקטן לגדול לפי <b>${SORTS.find((x) => x[0] === key)[1]}</b>. לחיצה על שם פותחת את המודל.`;
+  $('scaleKey').textContent = '';
   setSun(0.3);
   groundMat.opacity = 0.1;
   resize();
 }
-const v3 = new THREE.Vector3();
+
+// השוואה: שני בניינים זה לצד זה, ומתחתם מה משותף ומה מפריד.
+const WORD = (d) => (d <= 10 ? 'זהה' : d <= 30 ? 'קרוב' : 'מנוגד');
+const pole = (i, n) => (n >= 60 ? DIALS[i].high : n <= 40 ? DIALS[i].low : 'באמצע');
+function layoutCompare() {
+  clearStage();
+  const A = byUid(state.cmp[0]), B = byUid(state.cmp[1]);
+  const span = (e) => Math.max(e.box[0], e.box[1], e.box[2] * 1.15);
+  const same = state.sameScale, big = Math.max(span(A), span(B));
+  [A, B].forEach((e, i) => {
+    const x = (i ? -1 : 1) * 11; // הראשון מימין, כמו שקוראים בעברית
+    addModel(e, x, 0, 17 / (same ? big : span(e)));
+    addTag(`${e.label}<small>${e.sub} · ${fmt(e.dims[0])} × ${fmt(e.dims[1])} מ', גובה ${fmt(e.dims[2])}</small>`, x, 0, 10.5, 'lab3 on', () => { setMode('model'); select(withProject(byId(e.id), e.key)); });
+  });
+  need = { w: 46, h: 30 };
+  view.style.height = '';
+  const rowsHtml = DIALS.map((d, i) => {
+    const a = A.dna[i], b = B.dna[i], df = Math.abs(a - b);
+    return `<div class="cmpRow"><b style="color:${d.color}">${d.name}</b>
+      <span class="cmpBar"><i style="left:${Math.min(a, b)}%;width:${Math.max(df, 1)}%;background:${d.color}"></i><u style="left:${a}%"></u><u style="left:${b}%"></u></span>
+      <span>${a} · ${pole(i, a)}</span><span>${b} · ${pole(i, b)}</span><em class="w${df <= 10 ? 0 : df <= 30 ? 1 : 2}">${WORD(df)}</em></div>`;
+  }).join('');
+  const diffs = DIALS.map((d, i) => ({ d, i, df: Math.abs(A.dna[i] - B.dna[i]) })).sort((p, r) => r.df - p.df);
+  const shared = diffs.filter((x) => x.df <= 10).map((x) => x.d.name), top = diffs[0];
+  const ratio = Math.max(span(A), span(B)) / Math.min(span(A), span(B));
+  const pair = PAIRS.find((p) => (p.a === A.uid && p.b === B.uid) || (p.a === B.uid && p.b === A.uid));
+  const sameCls = A.cls === B.cls;
+  $('cmpBox').innerHTML = `<div class="cmpHead"><span></span><span></span><span>${A.label}</span><span>${B.label}</span><span></span></div>${rowsHtml}
+    <ul class="cmpIns">
+      <li><b>משותף:</b> ${shared.length ? shared.join(', ') : 'אין מכוון זהה. שתי שפות שונות'}.</li>
+      <li><b>מה מפריד:</b> ${top.d.name}. ${A.label} ${pole(top.i, A.dna[top.i])} (${A.dna[top.i]}), ${B.label} ${pole(top.i, B.dna[top.i])} (${B.dna[top.i]}).</li>
+      <li><b>גודל:</b> ${ratio < 1.3 ? 'שני הבניינים בגודל דומה' : `הגדול ארוך פי ${fmt(ratio)} מהקטן`}. ${sameCls ? `שניהם באוסף "${CLASSES[A.cls].name}", ומודפסים ב-1:${sc[A.cls].ratio}: אפשר להעמיד אותם זה ליד זה.` : 'הם באוספים שונים ובקני מידה שונים: משווים רעיון, לא גודל.'}</li>
+      ${pair ? `<li class="story"><b>הסיפור (פרשנות):</b> ${pair.story}</li>` : ''}
+    </ul>`;
+  $('status').innerHTML = `הדמיון בין שני הגנומים: <b>${similarity(A.dna, B.dna)}%</b>. המספרים הם פרשנות של הבניין, לא מדידה.`;
+  $('scaleKey').textContent = same ? 'שני הבניינים באותו קנה מידה.' : 'כל בניין מוגדל למלוא המסגרת. הגודל האמיתי כתוב מתחת לשם.';
+  setSun(0.4);
+  groundMat.opacity = 0.12;
+  resize();
+}
+
 function placeLabels() {
   const w = view.clientWidth, h = view.clientHeight;
-  const put = (el, p, dx = 0) => {
-    v3.copy(p).project(ortho);
-    el.style.left = ((v3.x + 1) / 2) * w + dx + 'px';
-    el.style.top = ((1 - v3.y) / 2) * h + 'px';
-  };
-  cells.forEach((c) => put(c.btn, c.anchor));
-  rowInfo.forEach((r) => {
-    put(r.el, v3.set(-(COLS / 2) * CELL, 0, r.z));
-    r.el.style.left = '0px';
-  });
+  for (const t of tags) {
+    v3.copy(t.p).project(ortho);
+    t.el.style.left = t.edge ? '0px' : ((v3.x + 1) / 2) * w + 'px';
+    t.el.style.top = ((1 - v3.y) / 2) * h + 'px';
+  }
 }
 
 function setMode(mode) {
   state.mode = mode;
-  const t = mode === 'table';
-  document.body.classList.toggle('table', t);
+  document.body.className = mode;
   [...$('mode').children].forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
-  $('tableBar').hidden = !t;
-  $('labels').style.display = t ? '' : 'none';
-  table.visible = t;
-  lab.visible = !t;
-  controls.enabled = !t;
-  if (t) layoutTable();
-  else { $('scaleKey').textContent = ''; setSun(state.dna[2] / 100); update(); }
+  const m = mode === 'model';
+  stage.visible = !m;
+  lab.visible = m;
+  controls.enabled = m;
+  $('labels').style.display = m ? 'none' : '';
+  if (mode === 'gallery') layoutGallery();
+  else if (mode === 'compare') layoutCompare();
+  else { view.style.height = ''; setSun(state.dna[2] / 100); update(); }
   resize();
+  syncUrl();
 }
 $('mode').addEventListener('click', (e) => e.target.dataset.mode && setMode(e.target.dataset.mode));
 
@@ -201,7 +236,7 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  const needW = (COLS * CELL) / 2 + 2, needH = 27, halfH = Math.max(needH, needW / (w / h));
+  const halfH = Math.max(need.h / 2, need.w / 2 / (w / h));
   Object.assign(ortho, { left: -halfH * (w / h), right: halfH * (w / h), top: halfH, bottom: -halfH });
   ortho.position.set(0, 66, 84);
   ortho.lookAt(0, 2, 4);
@@ -209,9 +244,9 @@ function resize() {
 }
 new ResizeObserver(resize).observe(view);
 renderer.setAnimationLoop(() => {
-  if (state.mode === 'table') {
+  if (state.mode !== 'model') {
     renderer.render(scene, ortho);
-    if (cells) placeLabels();
+    placeLabels();
   } else {
     controls.update();
     renderer.render(scene, camera);
@@ -243,7 +278,7 @@ function renderList() {
 $('list').addEventListener('click', (e) => {
   const b = e.target.closest('.item');
   if (!b) return;
-  if (state.mode === 'table') setMode('model');
+  if (state.mode !== 'model') setMode('model');
   select(b.dataset.id === 'photo' ? state.item : byId(b.dataset.id));
 });
 
@@ -275,6 +310,7 @@ $('projs').addEventListener('click', (e) => {
 function select(item, dna) {
   item = withProject(item, item.key);
   state.item = item;
+  state.uid = item.key ? item.id + ':' + item.key : item.id;
   state.dna = dna ? [...dna] : [...item.dna];
   renderList();
   $('kind').textContent = `${item.kind} · ${item.typology}`;
@@ -298,7 +334,7 @@ function renderDials() {
 }
 $('dials').addEventListener('input', (e) => {
   state.dna[+e.target.dataset.i] = +e.target.value;
-  if (state.mode === 'table') setMode('model');
+  if (state.mode !== 'model') setMode('model');
   rebuild();
   update();
 });
@@ -328,12 +364,12 @@ function update() {
   $('stlMine').disabled = !changed;
   $('stlMine').textContent = changed ? 'הורדת קובץ: עם השינויים שלי' : 'הזיזו מכוון כדי ליצור גרסה משלכם';
   const s = toSTL(info.closed || mesh.geometry, mm);
-  const pl = info.hasRoof ? buildPlate(item.type, dna, 300) : null;
-  $('printInfo').innerHTML = `קובץ <b>STL</b>: ${s.size[0]} × ${s.size[1]} מ"מ, גובה ${s.size[2]}. קנה מידה <b>1:${s.ratio}</b>. הבסיס מחבר את כל החלקים. חלקים שלוחים דורשים <b>תמיכות</b>.` + (pl ? `<br><b>ערכה מתפרקת, 1:300:</b> גוף וגג נפרד, ${pl.size[0]} × ${pl.size[1]} מ"מ, גובה ${pl.size[2]}. ${pl.fits ? 'נכנסת למשטח המדפסת.' : 'גדולה ממשטח המדפסת.'}` : '');
+  const cls = item.cls || 'public', pl = buildPlate(item.type, dna, sc[cls].ratio);
+  $('stlKit').textContent = `הורדה בקנה המידה של האוסף, 1:${pl.ratio}`;
+  $('printInfo').innerHTML = `קובץ <b>STL</b>: ${s.size[0]} × ${s.size[1]} מ"מ, גובה ${s.size[2]}. קנה מידה <b>1:${s.ratio}</b>. הבסיס מחבר את כל החלקים. חלקים שלוחים דורשים <b>תמיכות</b>.` + `<br><b>האוסף "${CLASSES[cls].name}", 1:${pl.ratio}:</b> ${pl.plates.map((x) => `${x.name === 'roof' ? 'גג' : x.name === 'body' ? 'גוף' : x.name === 'kit' ? 'גוף וגג יחד' : 'מודל שלם'} ${x.size[0]} × ${x.size[1]} מ"מ, גובה ${x.size[2]}`).join('; ')}. ${pl.fits ? 'נכנס למשטח המדפסת.' : 'גדול ממשטח המדפסת.'}`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
-  if (state.mode === 'table') p.set('v', 'table');
-  history.replaceState(null, '', '?' + p);
+  if (state.mode === 'model') history.replaceState(null, '', '?' + p);
 }
 
 $('reset').onclick = () => select(state.item);
@@ -347,13 +383,14 @@ $('liftBtn').onclick = () => {
   camera.position.set(controls.target.x + d * side, controls.target.y + d * up, controls.target.z + d * side);
 };
 $('stlKit').onclick = () => {
-  const pl = buildPlate(state.item.type, state.dna, 300);
-  const { buffer } = toSTL(pl.geo, 0, 1);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([buffer], { type: 'model/stl' }));
-  a.download = `archi-genome-${state.item.id}-${state.item.key || ''}-kit-1to300.stl`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const cls = state.item.cls || 'public', pl = buildPlate(state.item.type, state.dna, sc[cls].ratio);
+  pl.plates.forEach((x, n) => setTimeout(() => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
+    a.download = `archi-genome-${state.uid.replace(':', '-')}-${x.name}-1to${pl.ratio}.stl`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, n * 400));
 };
 $('share').onclick = async () => {
   try {
@@ -388,20 +425,51 @@ function download(dna, tag) {
 $('stlMine').onclick = () => download(state.dna, 'mine');
 $('stlOrig').onclick = () => download(state.item.dna, 'source');
 
-// ---------- בקרי הטבלה ----------
-for (const [id, key] of [['axY', 'y'], ['axX', 'x']]) {
-  $(id).innerHTML = DIALS.map((d, i) => `<option value="${i}">${d.name}</option>`).join('');
-  $(id).value = state.ax[key];
-  $(id).onchange = (e) => {
-    const other = key === 'y' ? 'x' : 'y', val = +e.target.value;
-    if (state.ax[other] === val) state.ax[other] = state.ax[key]; // שני הצירים מתחלפים, לא מתנגשים
-    state.ax[key] = val;
-    $('axY').value = state.ax.y;
-    $('axX').value = state.ax.x;
-    layoutTable();
-  };
+// ---------- סרגלי הכפתורים: מבטים, גלריה, השוואה ----------
+const VIEWS = { iso: [0.65, 0.42, 0.65], top: [0.001, 1, 0.02], front: [0, 0.12, 1], side: [1, 0.12, 0] };
+$('viewBar').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.view) {
+    const d = camera.position.distanceTo(controls.target), v = new THREE.Vector3(...VIEWS[b.dataset.view]).normalize();
+    controls.autoRotate = false;
+    camera.position.copy(controls.target).addScaledVector(v, d);
+  } else if (b.id === 'spinBtn') controls.autoRotate = !controls.autoRotate;
+  $('spinBtn').classList.toggle('on', controls.autoRotate);
+});
+$('sortBar').innerHTML = '<span>סדר לפי</span>' + SORTS.map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('');
+const markSort = () => [...$('sortBar').querySelectorAll('button')].forEach((b) => b.classList.toggle('on', b.dataset.k === String(state.sort)));
+$('sortBar').addEventListener('click', (e) => {
+  const k = e.target.dataset.k;
+  if (k === undefined) return;
+  state.sort = k === 'size' ? k : +k;
+  markSort();
+  layoutGallery();
+});
+markSort();
+const opts = Object.keys(CLASSES).map((c) => `<optgroup label="${CLASSES[c].name}">${ENTRIES.filter((e) => e.cls === c).map((e) => `<option value="${e.uid}">${e.label}${e.key ? ' · ' + e.sub : ''}</option>`).join('')}</optgroup>`).join('');
+['cmpA', 'cmpB'].forEach((id, i) => {
+  $(id).innerHTML = opts;
+  $(id).value = state.cmp[i];
+  $(id).onchange = (e) => { state.cmp[i] = e.target.value; layoutCompare(); syncUrl(); };
+});
+$('cmpPairs').innerHTML = PAIRS.map((p, i) => `<button type="button" data-i="${i}">${byUid(p.a).label} מול ${byUid(p.b).label}</button>`).join('');
+$('cmpPairs').addEventListener('click', (e) => {
+  const p = PAIRS[e.target.dataset.i];
+  if (!p) return;
+  state.cmp = [p.a, p.b];
+  $('cmpA').value = p.a;
+  $('cmpB').value = p.b;
+  layoutCompare();
+  syncUrl();
+});
+$('sameScale').onchange = (e) => { state.sameScale = e.target.checked; layoutCompare(); };
+function syncUrl() {
+  if (state.mode === 'model') return;
+  const p = new URLSearchParams({ v: state.mode });
+  if (state.mode === 'compare') { p.set('a', state.cmp[0]); p.set('b', state.cmp[1]); }
+  history.replaceState(null, '', '?' + p);
 }
-$('trueScale').onchange = (e) => { state.trueScale = e.target.checked; layoutTable(); };
 
 // ---------- פרויקט העוגן: התמונה שהמודל נשען עליה ----------
 const refCache = {};
@@ -465,7 +533,7 @@ $('file').addEventListener('change', async (e) => {
     if (!res.ok || g.error) throw new Error(g.error || res.status);
     const dna = [g.volume, g.aperture, g.light, g.materiality].map((n) => Math.max(0, Math.min(100, Math.round(n))));
     const near = nearest(dna).item;
-    if (state.mode === 'table') setMode('model');
+    if (state.mode !== 'model') setMode('model');
     select({
       id: 'photo', kind: 'התמונה שלך', name: 'גנום מתמונה', type: near.type, color: near.color,
       typology: `על הטיפולוגיה של ${near.name}`, work: file.name, dna,
