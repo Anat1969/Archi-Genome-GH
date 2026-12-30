@@ -32,11 +32,11 @@ export const LIBRARY = [
     thesis: 'מסה סגורה שהאור חותך.',
     // שלושה פרויקטים של אותו אדריכל: מה נשאר קבוע בגנום, ומה משתנה מבניין לבניין.
     projects: [
-      { key: 'light', titleEn: "Church of the Light", type: 'ando', title: 'כנסיית האור', place: 'איברקי, אוסקה, יפן', year: 1989, dna: [90, 15, 95, 85], measured: true,
+      { key: 'light', titleEn: "Church of the Light", type: 'ando', title: 'כנסיית האור', place: 'איברקי, אוסקה, יפן', year: 1989, dna: [90, 15, 95, 85], measured: true, source: 'שרטוטי העבודה של משרד טדאו אנדו',
         file: 'Ibaraki Kasugaoka Church light cross.jpg', wiki: 'Church_of_the_Light', story: 'קופסה אחת, וצלב של אור במקום חלון.' },
-      { key: 'azuma', titleEn: "Azuma House", type: 'azuma', title: 'בית אזומה', place: 'סומיושי, אוסקה, יפן', year: 1976, dna: [95, 5, 70, 90], measured: false,
+      { key: 'azuma', titleEn: "Azuma House", type: 'azuma', title: 'בית אזומה', place: 'סומיושי, אוסקה, יפן', year: 1976, dna: [95, 5, 70, 90], measured: true, source: 'שרטוטי העבודה של משרד טדאו אנדו',
         file: 'Azuma house.JPG', wiki: 'Row_House_in_Sumiyoshi', story: 'חזית אטומה לרחוב, וחצר פתוחה לשמיים בלב הבית.' },
-      { key: 'water', titleEn: "Church on the Water", type: 'water', title: 'הכנסייה על המים', place: 'טומאמו, הוקאידו, יפן', year: 1988, dna: [70, 70, 60, 75], measured: false,
+      { key: 'water', titleEn: "Church on the Water", type: 'water', title: 'הכנסייה על המים', place: 'טומאמו, הוקאידו, יפן', year: 1988, dna: [70, 70, 60, 75], measured: true, source: 'שרטוטי העבודה של משרד טדאו אנדו',
         file: 'Church on the Water Exterior1.jpg', wiki: 'Church_on_the_Water', story: 'הקיר הרביעי נעלם, והנוף נכנס במקומו.' },
     ],
   },
