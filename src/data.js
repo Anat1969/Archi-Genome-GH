@@ -20,10 +20,11 @@ export const DIALS = [
 
 // עובדה: שם, בניין, מקום ושנה. פרשנות: ערכי הגנום והמשפט המסכם.
 // work: פרויקט העוגן, שממנו נגזרת צורת המודל. also: פרויקטים נוספים שבהם ניכרת אותה שפה.
+// measured: המידות הראשיות של המודל לפי מידות הבניין. בלי הסימון: המידות הן הערכה.
 // file: תמונה חופשית של פרויקט העוגן בוויקישיתוף. ריק: לא נמצאה תמונה חופשית מאומתת.
 export const LIBRARY = [
   {
-    id: 'ando', file: 'Ibaraki Kasugaoka Church light cross.jpg', wiki: 'Church_of_the_Light',
+    id: 'ando', measured: true, file: 'Ibaraki Kasugaoka Church light cross.jpg', wiki: 'Church_of_the_Light',
     also: "בית אזומה, אוסקה, 1976; הכנסייה על המים, הוקאידו, 1988", kind: 'אדריכל', name: 'טדאו אנדו', type: 'ando',
     typology: 'קופסת בטון וחריץ אור',
     work: 'כנסיית האור, איברקי, 1989',
@@ -31,7 +32,7 @@ export const LIBRARY = [
     thesis: 'מסה סגורה שהאור חותך.',
   },
   {
-    id: 'corbu', file: '', wiki: 'Villa_Savoye',
+    id: 'corbu', measured: true, file: '', wiki: 'Villa_Savoye',
     also: "וילה שטיין, גארש, 1927; יחידת המגורים, מרסיי, 1952", kind: 'אדריכל', name: 'לה קורבוזיה', type: 'pilotis',
     typology: 'קופסה על עמודים',
     work: 'וילה סבואה, פואסי, 1931',
@@ -63,7 +64,7 @@ export const LIBRARY = [
     thesis: 'גוש מונומנטלי שפתח גאומטרי אחד מאיר.',
   },
   {
-    id: 'zumthor', file: '2005-08-06-Therme-Vals-Peter-Zumthor 08.jpg', wiki: '7132_Thermal_Baths',
+    id: 'zumthor', measured: true, file: '2005-08-06-Therme-Vals-Peter-Zumthor 08.jpg', wiki: '7132_Thermal_Baths',
     also: "קפלת ברודר קלאוס, מכרניך, 2007; מוזיאון קולומבה, קלן, 2007", kind: 'אדריכל', name: 'פיטר זומתור', type: 'strata',
     typology: 'מונוליט של שכבות וסדקים',
     work: 'המרחצאות התרמיים, ואלס, 1996',
@@ -87,7 +88,7 @@ export const LIBRARY = [
     thesis: 'הבניין מתפרק לשברים שתופסים אור.',
   },
   {
-    id: 'sanaa', file: '', wiki: 'New_Museum',
+    id: 'sanaa', measured: true, file: '', wiki: 'New_Museum',
     also: "מוזיאון המאה ה-21, קנזאווה, 2004; מרכז רולקס, לוזאן, 2010", kind: 'משרד', name: 'SANAA', type: 'stack',
     typology: 'קופסאות מוערמות בהסטה',
     work: 'המוזיאון החדש, ניו יורק, 2007',
@@ -103,10 +104,11 @@ export const LIBRARY = [
     thesis: 'קיר, צבע ואור: כמעט בלי חלונות.',
   },
   {
-    id: 'brutalism', file: 'Barbican Lakeside on a summer evening.jpg', wiki: 'Barbican_Centre',
-    also: "יחידת המגורים, מרסיי, 1952; בניין עיריית בוסטון, 1968", kind: 'סגנון', name: 'ברוטליזם', type: 'brut',
+    id: 'brutalism', file: '', wiki: 'Boston_City_Hall',
+    also: "יחידת המגורים, מרסיי, 1952; מרכז ברביקן, לונדון, 1982",
+    kind: 'סגנון', name: 'ברוטליזם', type: 'brut',
     typology: 'קומות בולטות ומגדלי שירות',
-    work: 'מרכז ברביקן, לונדון, 1982',
+    work: 'בניין עיריית בוסטון, 1968',
     dna: [90, 40, 55, 95], color: '#9d9a94',
     thesis: 'בטון חשוף, מסה שגדלה כלפי מעלה.',
   },
@@ -119,7 +121,7 @@ export const LIBRARY = [
     thesis: 'קופסה לבנה על עמודים, ומרפסות שמצלות.',
   },
   {
-    id: 'gothic', file: 'Notre Dame de Chartres.jpg', wiki: 'Chartres_Cathedral',
+    id: 'gothic', measured: true, file: 'Notre Dame de Chartres.jpg', wiki: 'Chartres_Cathedral',
     also: "קתדרלת נוטרדאם, פריז; קתדרלת אמיין", kind: 'סגנון', name: 'גותיקה', type: 'nave',
     typology: 'קתדרלה: אולם, תומכות ומגדלים',
     work: 'קתדרלת שארטר, צרפת, המאה ה-13',

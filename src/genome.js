@@ -66,7 +66,7 @@ const T = {
   // אנדו: קופסה, קיר אלכסוני, וצלב אור בחזית הקצה.
   ando(b) {
     const { v, l } = b.d;
-    const W = 6, D = 13, H = 5 + 2.5 * v;
+    const W = 6.28, D = 18, H = 4.6 + 1.87 * v;
     const n = 1 + Math.round((1 - v) * 3), gap = 0.25 + 0.9 * (1 - v), seg = (D - (n - 1) * gap) / n;
     for (let i = 0; i < n; i++) b.block({ z: -D / 2 + seg / 2 + i * (seg + gap), w: W, h: H, d: seg, floors: 1 });
     const t = 0.45, g = 0.18 + 0.7 * l, hy = 0.62 * H, z = D / 2 + t / 2;
@@ -76,13 +76,13 @@ const T = {
       b.box(s * (g / 2 + sx / 2), (hy - g / 2) / 2, z, sx, hy - g / 2, t);
       b.box(s * (g / 2 + sx / 2), (hy + g / 2 + H) / 2, z, sx, H - hy - g / 2, t);
     }
-    b.box(0, H * 0.4, 0, 0.35 + 0.3 * v, H * 0.8, 15, 'mat', frame(-W / 2 - 0.6, 0, 1.5, 0.26));
+    b.box(0, H * 0.4, 0, 0.35 + 0.3 * v, H * 0.8, 20, 'mat', frame(-W / 2 - 0.6, 0, 2, 0.26));
   },
   // קורבוזיה: קופסה על עמודים, חלון סרט, וגג פעיל.
   pilotis(b, tlv) {
     const { v } = b.d;
-    const W = 10, D = tlv ? 7 : 10, H = tlv ? 8.4 : 3.6, y0 = 2.6 + (1 - v) * 0.8;
-    const nx = 4, nz = tlv ? 3 : 4, cs = 0.25 + 0.35 * v;
+    const W = 10.75, D = tlv ? 5 : 9.5, H = tlv ? 8.4 : 3.6, y0 = 2.6 + (1 - v) * 0.8;
+    const nx = 4, nz = tlv ? 3 : 4, cs = 0.14 + 0.2 * v;
     for (let i = 0; i < nx; i++)
       for (let j = 0; j < nz; j++)
         b.box(-W / 2 + 0.6 + (i * (W - 1.2)) / (nx - 1), y0 / 2, -D / 2 + 0.6 + (j * (D - 1.2)) / (nz - 1), cs, y0, cs);
@@ -219,8 +219,8 @@ const T = {
     for (const s of [-1, 1]) {
       b.block({ x: s * (nw / 2 + 1.2), w: 2.4, h: nh * 0.45, d: L, floors: 1, bands: 2 });
       for (let i = 0; i < 8; i++) b.box(s * (nw / 2 + 2.4 + 0.7), nh * 0.36, -L / 2 + 1 + (i * (L - 2)) / 7, 1.4, nh * 0.72, 0.35 + 0.4 * v);
-      b.block({ x: s * 2.7, z: L / 2 + 1.3, w: 3, h: nh + 5, d: 3, floors: 3, bays: 1 });
-      for (let k = 0; k < 4; k++) b.box(s * 2.7, nh + 5 + 0.6 + k * 1.2, L / 2 + 1.3, 2.4 - k * 0.6, 1.2, 2.4 - k * 0.6);
+      b.block({ x: s * 2.7, z: L / 2 + 1.3, w: 3, h: nh + 8, d: 3, floors: 4, bays: 1 });
+      for (let k = 0; k < 4; k++) b.box(s * 2.7, nh + 8 + 1 + k * 2, L / 2 + 1.3, 2.4 - k * 0.6, 2, 2.4 - k * 0.6);
     }
     b.block({ z: -2, w: 14, h: nh, d: nw, floors: 1 });
     b.box(0, nh * 0.66, L / 2 + 0.05, 2.2, 2.2, 0.1, 'glow');
@@ -229,11 +229,22 @@ const T = {
 
 export const TYPES = Object.keys(T);
 
+// קנה מידה: מיחידות התכנון למטרים, [רוחב, גובה, עומק], כך שהמודל במידות פרויקט העוגן.
+const SCALE = {
+  ando: [1, 1, 1], pilotis: [2, 1, 2], tlv: [2.4, 1.15, 2.4], pavilion: [3.1, 1, 1.7],
+  terraces: [2.1, 0.95, 1.5], kahn: [6.5, 4.1, 6.5], brut: [5, 4, 5], twist: [10, 7, 10],
+  shards: [9, 5.3, 9], strata: [4.8, 1, 3.8], stack: [3.1, 3.15, 4.8], planes: [0.77, 1.1, 2.4],
+  nave: [4.4, 4.2, 6.85],
+};
+const NICE = [1, 2, 5, 10, 20, 50, 100];
+
 // dna: ארבעה ערכים 0 עד 100, בסדר נפח, פתח, אור, חומריות.
 export function buildParts(type, dna) {
   const [v, a, l, m] = dna.map((x) => Math.min(1, Math.max(0, x / 100)));
   const b = new Builder({ v, a, l, m });
   (T[type] || T.ando)(b);
+  const S = new THREE.Matrix4().makeScale(...(SCALE[type] || [1, 1, 1]));
+  b.parts.forEach((p) => p.m.premultiply(S));
   return b.parts;
 }
 
@@ -261,17 +272,25 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0') {
   tmp.computeBoundingBox();
   const bb = tmp.boundingBox;
   tmp.dispose();
-  const pad = 0.8, bt = 0.35;
+  const span = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+  const pad = span * 0.05, bt = span * 0.02; // הבסיס יחסי לגודל: 2 מ"מ במודל של 100 מ"מ
   const low = Math.min(bb.min.y, 0) - bt; // גופים מוטים שוקעים בבסיס, לא מתחתיו
-  const base = new THREE.BoxGeometry(bb.max.x - bb.min.x + 2 * pad, 0.02 - low, bb.max.z - bb.min.z + 2 * pad);
-  base.translate((bb.max.x + bb.min.x) / 2, (0.02 + low) / 2, (bb.max.z + bb.min.z) / 2);
+  const base = new THREE.BoxGeometry(bb.max.x - bb.min.x + 2 * pad, 0.001 * span - low, bb.max.z - bb.min.z + 2 * pad);
+  base.translate((bb.max.x + bb.min.x) / 2, (0.001 * span + low) / 2, (bb.max.z + bb.min.z) / 2);
   paint(base, palette.base);
   const geo = mergeGeometries([...geos, base]);
   geos.forEach((g) => g.dispose());
   // ממרכזים במישור, ומעמידים את תחתית הבסיס על אפס.
   geo.translate(-(bb.max.x + bb.min.x) / 2, -low, -(bb.max.z + bb.min.z) / 2);
   geo.computeBoundingBox();
-  return { geo, count: parts.length };
+  const hx = (bb.max.x - bb.min.x) / 2 + pad, hz = (bb.max.z - bb.min.z) / 2 + pad, top = -low + 0.001 * span;
+  const barLen = NICE.filter((n) => n <= span * 0.3).pop() || 1;
+  return {
+    geo, count: parts.length,
+    dims: [bb.max.x - bb.min.x, bb.max.z - bb.min.z, bb.max.y - Math.max(bb.min.y, 0)], // מטרים: רוחב, עומק, גובה
+    figure: [hx - pad * 0.5, top, hz - pad * 0.45],
+    bar: { len: barLen, pos: [-hx + pad * 0.4 + barLen / 2, top, hz - pad * 0.45], t: span * 0.008 },
+  };
 }
 
 function paint(g, color) {
@@ -306,5 +325,5 @@ export function toSTL(geo, sizeMm = 100) {
     o += 2;
   }
   const size = [(bb.max.x - bb.min.x) * k, (bb.max.z - bb.min.z) * k, (bb.max.y - bb.min.y) * k].map((x) => Math.round(x));
-  return { buffer: buf, triangles: tri, size };
+  return { buffer: buf, triangles: tri, size, ratio: Math.round(1000 / k) }; // ratio: קנה המידה של ההדפסה, 1:ratio
 }

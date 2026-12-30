@@ -32,4 +32,11 @@ for (const it of LIBRARY) {
   });
   assert.ok(buildParts(it.type, it.dna).length > 3, `${it.id}: מעט מדי גופים`);
 }
+// קנה מידה: המידות הראשיות של פרויקטי העוגן המדודים, במטרים.
+const dims = (id) => buildGeometry(LIBRARY.find((x) => x.id === id).type, LIBRARY.find((x) => x.id === id).dna, '#aaa').dims;
+const near = (val, want, tol, msg) => assert.ok(Math.abs(val - want) <= tol, `${msg}: ${val.toFixed(1)} במקום ${want}`);
+near(dims('ando')[2], 6.28, 1, 'אנדו גובה');
+near(dims('gothic')[1], 130, 15, 'שארטר אורך'); near(dims('gothic')[2], 105, 10, 'שארטר גובה מגדל');
+near(dims('sanaa')[2], 53, 6, 'המוזיאון החדש גובה');
+near(dims('corbu')[0], 21.5, 2, 'סבואה רוחב'); near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
 console.log(`עבר: ${LIBRARY.length} טיפולוגיות, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);

@@ -13,6 +13,10 @@
   <header class="bar">
     <a class="brand" href="./" title="חזרה להתחלה">ארכי־גנום</a>
     <p class="promise">בוחרים <b>אדריכל</b>. מסובבים <b>ארבעה מכוונים</b>. מדפיסים את <b>הגנום</b>.</p>
+    <div class="seg" id="mode" role="tablist" aria-label="תצוגה">
+      <button type="button" data-mode="model" class="on">מודל</button>
+      <button type="button" data-mode="table">טבלה</button>
+    </div>
     <button class="btn ghost" id="howBtn" type="button">איך זה עובד</button>
   </header>
 
@@ -36,7 +40,13 @@
         </div>
         <p class="thesis"><mark id="thesis"></mark></p>
       </div>
-      <div class="view" id="view"><canvas id="canvas"></canvas></div>
+      <div class="tableBar" id="tableBar" hidden>
+        <label>שורות לפי <select id="axY"></select></label>
+        <label>סדר בשורה לפי <select id="axX"></select></label>
+        <span>גובה הבמה: <b id="axZ"></b></span>
+        <label class="chk"><input type="checkbox" id="trueScale" /> קנה מידה אחיד</label>
+      </div>
+      <div class="view" id="view"><canvas id="canvas"></canvas><div id="labels"></div><p class="scaleKey" id="scaleKey"></p></div>
       <figure class="ref" id="ref"></figure>
       <p class="status" id="status"></p>
     </section>
@@ -73,6 +83,8 @@
       <li><b>ערכי המכוונים</b> מתארים את השפה הכוללת של האדריכל, לא רק את הפרויקט הזה.</li>
       <li><b>מכוונים</b> ארבעה פרמטרים. כל תזוזה משנה את הגיאומטריה מיד.</li>
       <li><b>משווים</b>: הקו האפור במכוון הוא המקור. האפליקציה אומרת לאיזה אדריכל התקרבת.</li>
+      <li><b>קנה מידה</b>: כל מודל בנוי במטרים, במידות פרויקט העוגן. הדמות הכהה היא אדם בגובה 1.75 מ', והפס הכהה הוא מידה עגולה.</li>
+      <li><b>טבלה</b>: כל הספרייה במסך אחד. שורות, סדר בשורה וגובה הבמה הם שלושה צירים של הגנום.</li>
       <li><b>מדפיסים</b>: קובץ STL של המקור, או של הגרסה שלך.</li>
     </ol>
     <div id="howDials"></div>
