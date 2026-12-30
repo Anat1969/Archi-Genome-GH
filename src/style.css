@@ -121,6 +121,21 @@ dialog .howDial { display: grid; grid-template-columns: 12px 70px 1fr; gap: 8px;
 dialog .howDial i { width: 12px; height: 12px; display: block; }
 dialog form { text-align: left; margin-top: 12px; }
 
+.stage { position: relative; }
+.ref {
+  position: absolute; left: 24px; bottom: 44px; width: 230px; margin: 0;
+  background: #fff; box-shadow: var(--shadow); font-size: 12px; line-height: 1.45;
+}
+.ref img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; cursor: zoom-in; background: var(--soft); }
+.ref figcaption { padding: 8px 10px 9px; }
+.ref b { font-weight: 700; }
+.ref .lbl { color: var(--mute); }
+.ref .credit, .ref .credit a { color: var(--mute); font-size: 10.5px; }
+.ref .noimg { padding: 14px 10px; background: var(--soft); color: var(--mute); }
+#big { max-width: min(92vw, 1100px); padding: 16px; }
+#big img { display: block; max-width: 100%; max-height: 74vh; margin: 0 auto; }
+#big p { font-size: 13px; color: var(--mute); margin: 8px 0 0; }
+
 @media (max-width: 980px) {
   html, body { height: auto; }
   body { display: block; overflow: auto; }
@@ -128,6 +143,8 @@ dialog form { text-align: left; margin-top: 12px; }
   .title { display: block; }
   .thesis { max-width: none !important; text-align: right; margin-top: 6px; }
   .status { padding: 6px 0; }
+  .ref { position: static; width: auto; display: grid; grid-template-columns: 42% 1fr; margin: 6px 0; }
+  .ref img { height: 100%; }
   .promise { display: none; }
   .bar { justify-content: space-between; }
   .lab { display: flex; flex-direction: column; }
