@@ -302,7 +302,7 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0', lift = 0) {
   base.translate((bb.max.x + bb.min.x) / 2, (0.001 * span + low) / 2, (bb.max.z + bb.min.z) / 2);
   paint(base, palette.base);
   // הגג מונח בצד, מעט מעל הקרקע, כדי שהפנים ייראו מלמעלה
-  if (lift) geos.forEach((g, i) => parts[i].part === 'roof' && g.translate(-(own.max.x - own.min.x) * 0.75 - 2, lift * 0.3, (own.max.z - own.min.z) * 0.12));
+  if (lift) geos.forEach((g, i) => parts[i].part === 'roof' && g.translate(-(own.max.x - bb.min.x) - 2, lift * 0.3, (own.max.z - own.min.z) * 0.12));
   const geo = mergeGeometries([...geos, base]);
   geos.forEach((g) => g.dispose());
   // ממרכזים במישור, ומעמידים את תחתית הבסיס על אפס.
@@ -353,11 +353,11 @@ export function toSTL(geo, sizeMm = 100, k0 = 0) {
   return { buffer: buf, triangles: tri, size, ratio: Math.round(1000 / k) }; // ratio: קנה המידה של ההדפסה, 1:ratio
 }
 
-// ערכת הדפסה בקנה מידה קבוע 1:ratio, במילימטרים. גוף עם בסיס, וגג נפרד כשיש.
-// הגג מודפס הפוך. אם שני החלקים לא נכנסים יחד למשטח, כל אחד מקבל לוח משלו.
+// ערכת הדפסה במילימטרים. בלי ratio: המודל גדל עד שהוא ממלא את משטח המדפסת.
+// הגוף מודפס עם לוח פיתוח השטח. הגג, כשיש, הוא קובץ נפרד שמודפס הפוך ומונח מלמעלה.
 export const BED = [230, 250, 250];
-const inBed = (s) => Math.min(s.x, s.z) <= BED[0] && Math.max(s.x, s.z) <= BED[1] && s.y <= BED[2];
-export function buildPlate(type, dna, ratio = 300) {
+const inBed = (s) => Math.min(s.x, s.z) <= BED[0] + 0.01 && Math.max(s.x, s.z) <= BED[1] + 0.01 && s.y <= BED[2] + 0.01;
+export function buildPlate(type, dna, ratio = 0) {
   const parts = buildParts(type, dna).map((p) => {
     if (p.g) return p;
     const g = new THREE.BoxGeometry(...p.s).toNonIndexed();
@@ -365,27 +365,20 @@ export function buildPlate(type, dna, ratio = 300) {
     g.applyMatrix4(p.m);
     return { ...p, g };
   });
-  const k = 1000 / ratio, hasRoof = parts.some((p) => p.part === 'roof');
+  const hasRoof = parts.some((p) => p.part === 'roof');
   const pick = (roof) => mergeGeometries(parts.filter((p) => (p.part === 'roof') === roof).map((p) => p.g.clone()));
   const body = pick(false);
   body.computeBoundingBox();
-  const bb = body.boundingBox, t = 2 / k; // בסיס בעובי 2 מ"מ
-  const base = new THREE.BoxGeometry(bb.max.x - bb.min.x + 2 * t, t - Math.min(bb.min.y, 0), bb.max.z - bb.min.z + 2 * t).toNonIndexed();
+  const bb = body.boundingBox, w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - Math.min(bb.min.y, 0);
+  // היחס הקטן ביותר שבו הגוף, עם בסיס של 2 מ"מ מכל צד, נכנס למשטח
+  if (!ratio) ratio = Math.ceil(Math.max((Math.min(w, d) * 1000) / (BED[0] - 4), (Math.max(w, d) * 1000) / (BED[1] - 4), (h * 1000) / (BED[2] - 2)));
+  const k = 1000 / ratio, t = 2 / k;
+  const base = new THREE.BoxGeometry(w + 2 * t, t - Math.min(bb.min.y, 0), d + 2 * t).toNonIndexed();
   base.deleteAttribute('uv');
   base.translate((bb.max.x + bb.min.x) / 2, (Math.min(bb.min.y, 0) - t) / 2, (bb.max.z + bb.min.z) / 2);
-  const A = mergeGeometries([body, base]);
   const seat = (g) => { g.computeBoundingBox(); const b = g.boundingBox; g.translate(-b.min.x, -b.min.y, -b.min.z); return g; };
-  const done = (g, name) => { g.scale(k, k, k); g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()); return { geo: g, name, size: [s.x, s.z, s.y].map((n) => Math.round(n)), fits: inBed(s) }; };
-  seat(A);
-  let plates;
-  if (!hasRoof) plates = [done(A, 'model')];
-  else {
-    const roof = pick(true);
-    roof.rotateZ(Math.PI);
-    seat(roof);
-    const both = mergeGeometries([A.clone(), roof.clone().translate(A.boundingBox.max.x + 6 / k, 0, 0)]);
-    const one = done(both, 'kit');
-    plates = one.fits ? [one] : [done(A, 'body'), done(roof, 'roof')];
-  }
-  return { plates, ratio, hasRoof, fits: plates.every((x) => x.fits) };
+  const done = (g, name) => { seat(g); g.scale(k, k, k); g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()); return { geo: g, name, size: [s.x, s.z, s.y].map((n) => Math.round(n)), fits: inBed(s) }; };
+  const plates = [done(mergeGeometries([body, base]), hasRoof ? 'body' : 'model')];
+  if (hasRoof) plates.push(done(pick(true).rotateZ(Math.PI), 'roof'));
+  return { plates, ratio, hasRoof, fits: plates.every((x) => x.fits), wall: Math.round(0.2 * k * 10) / 10 };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DIALS, LIBRARY, byId, similarity, nearest, CLASSES, ENTRIES, PAIRS } from './data.js';
-import { classScales } from './scale.js';
+import { DIALS, LIBRARY, byId, similarity, nearest, ENTRIES, PAIRS } from './data.js';
+import { prepare } from './scale.js';
 import { buildGeometry, toSTL, buildPlate } from './genome.js';
 
 const $ = (id) => document.getElementById(id);
@@ -99,7 +99,7 @@ function fit() {
 }
 
 // ---------- גלריה והשוואה: שני מסכים שחולקים מצלמה אחת ----------
-const sc = classScales();
+prepare();
 const stage = new THREE.Group();
 stage.visible = false;
 scene.add(stage);
@@ -146,33 +146,30 @@ function makeThumbs() {
   sn.add(new THREE.HemisphereLight('#ffffff', '#d8d4cc', 1.3), dl);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 4000), dir = new THREE.Vector3(1, 0.8, 1).normalize();
   const ext = (e) => { const dg = Math.hypot(e.box[0], e.box[1]); return Math.max(dg / 2, ((0.87 * e.box[2] + 0.49 * dg) / 2) * (W / H)); };
-  for (const cls of Object.keys(CLASSES)) {
-    const list = ENTRIES.filter((e) => e.cls === cls), half = Math.max(...list.map(ext)) * 1.04;
+  for (const e of ENTRIES) {
+    const half = ext(e) * 1.04;
     Object.assign(cam, { left: -half, right: half, top: (half * H) / W, bottom: (-half * H) / W });
     cam.updateProjectionMatrix();
-    for (const e of list) {
-      const m = new THREE.Mesh(e.geo, material);
-      m.rotation.y = -0.62;
-      sn.add(m);
-      cam.position.copy(dir).multiplyScalar(1500).add(new THREE.Vector3(0, e.box[2] / 2, 0));
-      cam.lookAt(0, e.box[2] / 2, 0);
-      r.render(sn, cam);
-      e.thumb = r.domElement.toDataURL('image/jpeg', 0.9);
-      sn.remove(m);
-    }
+    const m = new THREE.Mesh(e.geo, material);
+    m.rotation.y = -0.62;
+    sn.add(m);
+    cam.position.copy(dir).multiplyScalar(1500).add(new THREE.Vector3(0, e.box[2] / 2, 0));
+    cam.lookAt(0, e.box[2] / 2, 0);
+    r.render(sn, cam);
+    e.thumb = r.domElement.toDataURL('image/jpeg', 0.9);
+    sn.remove(m);
   }
   r.dispose();
   r.forceContextLoss();
 }
 
 // גלריה: טור לכל אוסף. בכל שורה: המודל, התמונה של הבניין, והשמות בעברית ובאנגלית.
-const plateOf = (e) => (e.plate ||= buildPlate(e.type, e.dna, sc[e.cls].ratio));
+const plateOf = (e) => e.plate;
 function layoutGallery() {
   makeThumbs();
   const key = state.sort;
-  $('gallery').innerHTML = Object.keys(CLASSES).map((cls) => {
-    const list = ENTRIES.filter((e) => e.cls === cls).sort((p, r) => sortVal(p, key) - sortVal(r, key));
-    return `<section class="galCol"><h3><b>${CLASSES[cls].name}</b> <span>${CLASSES[cls].note} · ${list.length} מודלים</span><em>הדפסה 1:${sc[cls].ratio}</em></h3>
+  const list = [...ENTRIES].sort((p, r) => sortVal(p, key) - sortVal(r, key));
+  $('gallery').innerHTML = `<h3><b>${list.length} מודלים</b> <span>כלל אחד לכולם: כל מודל גדל עד שהוא ממלא את משטח המדפסת, 230 × 250 מ"מ.</span></h3>
       ${list.map((e) => {
         const pl = plateOf(e), big = pl.plates[0].size;
         return `<button type="button" class="card${e.uid === state.uid ? ' on' : ''}" data-uid="${e.uid}">
@@ -182,15 +179,15 @@ function layoutGallery() {
             <span class="who">${e.sub} ${en(e.en)}</span>
             <small>${e.place}${e.place ? ', ' : ''}${e.year}</small>
             <small>במציאות: ${fmt(e.dims[0])} × ${fmt(e.dims[1])} מ', גובה ${fmt(e.dims[2])}</small>
-            <small>בהדפסה: <b>${big[0]} × ${big[1]} מ"מ</b>, גובה ${big[2]}</small>
+            <small>בהדפסה: <b>1:${pl.ratio}</b> · ${big[0]} × ${big[1]} מ"מ, גובה ${big[2]}</small>
+            <small>${e.hasRoof ? '<b>גג נפתח, פנים בנוי</b>' : 'גוש אטום, עדיין בלי פנים'}</small>
             ${key === 'size' ? '' : `<small style="color:${DIALS[key].color}"><b>${DIALS[key].name} ${e.dna[key]}</b></small>`}</span></button>`;
-      }).join('')}</section>`;
-  }).join('');
+      }).join('')}`;
   for (const e of ENTRIES) photoOf(e).then((ph) => {
     const box = document.querySelector(`[data-ph="${e.uid}"]`);
     if (box) box.innerHTML = ph ? `<img src="${ph.src}" alt="${e.label}" loading="lazy" />` : '<i>אין תמונה חופשית</i>';
   });
-  $('status').innerHTML = `האוסף נקבע <b>לפי גודל בלבד</b>. בכל טור <b>קנה מידה אחד</b>, במסך ובהדפסה, ולכן הגדלים בו אמיתיים זה מול זה. הסדר: מהקטן לגדול לפי <b>${SORTS.find((x) => x[0] === key)[1]}</b>.`;
+  $('status').innerHTML = `<b>כל המודלים באותו גודל הדפסה</b>, וקנה המידה של כל אחד כתוב לידו. הסדר: מהקטן לגדול לפי <b>${SORTS.find((x) => x[0] === key)[1]}</b>.`;
   $('scaleKey').textContent = '';
 }
 $('gallery').addEventListener('click', (e) => {
@@ -229,12 +226,11 @@ function layoutCompare() {
   const shared = diffs.filter((x) => x.df <= 10).map((x) => x.d.name), top = diffs[0];
   const ratio = Math.max(span(A), span(B)) / Math.min(span(A), span(B));
   const pair = PAIRS.find((p) => (p.a === A.uid && p.b === B.uid) || (p.a === B.uid && p.b === A.uid));
-  const sameCls = A.cls === B.cls;
   $('cmpBox').innerHTML = `<div class="cmpHead"><span></span><span></span><span>${A.label}</span><span>${B.label}</span><span></span></div>${rowsHtml}
     <ul class="cmpIns">
       <li><b>משותף:</b> ${shared.length ? shared.join(', ') : 'אין מכוון זהה. שתי שפות שונות'}.</li>
       <li><b>מה מפריד:</b> ${top.d.name}. ${A.label} ${pole(top.i, A.dna[top.i])} (${A.dna[top.i]}), ${B.label} ${pole(top.i, B.dna[top.i])} (${B.dna[top.i]}).</li>
-      <li><b>גודל:</b> ${ratio < 1.3 ? 'שני הבניינים בגודל דומה' : `הגדול ארוך פי ${fmt(ratio)} מהקטן`}. ${sameCls ? `שניהם באוסף "${CLASSES[A.cls].name}", ומודפסים ב-1:${sc[A.cls].ratio}: אפשר להעמיד אותם זה ליד זה.` : 'הם באוספים שונים ובקני מידה שונים: משווים רעיון, לא גודל.'}</li>
+      <li><b>גודל:</b> ${ratio < 1.3 ? 'שני הבניינים בגודל דומה' : `הגדול ארוך פי ${fmt(ratio)} מהקטן`}. בהדפסה שניהם באותו גודל: ${A.label} ב-1:${A.plate.ratio}, ${B.label} ב-1:${B.plate.ratio}.</li>
       ${pair ? `<li class="story"><b>הסיפור (פרשנות):</b> ${pair.story}</li>` : ''}
     </ul>`;
   $('status').innerHTML = `הדמיון בין שני הגנומים: <b>${similarity(A.dna, B.dna)}%</b>. המספרים הם פרשנות של הבניין, לא מדידה.`;
@@ -405,11 +401,11 @@ function update() {
     const [w, d, h] = info.dims;
     $('scaleKey').innerHTML = `במטרים: ${fmt(w)} × ${fmt(d)}, גובה ${fmt(h)}. ${item.measured ? 'לפי מידות הבניין' : 'המידות הן הערכה'}. הפס הכהה: ${info.bar.len} מ'. הדמות: 1.75 מ'.`;
   }
-  const cls = item.cls || 'large', pl = buildPlate(item.type, dna, sc[cls].ratio);
+  const pl = buildPlate(item.type, dna);
   $('stlMine').disabled = !changed;
   $('stlMine').textContent = changed ? `הורדה: עם השינויים שלי, 1:${pl.ratio}` : 'הזיזו מכוון כדי ליצור גרסה משלכם';
-  $('stlOrig').textContent = `הורדה: המקור, 1:${pl.ratio}`;
-  $('printInfo').innerHTML = `<b>אוסף ה${CLASSES[cls].name} (${CLASSES[cls].note}): תמיד 1:${pl.ratio}.</b> כך כל המודלים באוסף עומדים זה ליד זה באותו קנה מידה.<br>${pl.plates.map((x) => `${x.name === 'roof' ? 'גג' : x.name === 'body' ? 'גוף' : x.name === 'kit' ? 'גוף וגג יחד' : 'מודל שלם'}: ${x.size[0]} × ${x.size[1]} מ"מ, גובה ${x.size[2]}`).join('; ')}. ${pl.fits ? 'נכנס למשטח המדפסת.' : 'גדול ממשטח המדפסת.'} חלקים שלוחים דורשים <b>תמיכות</b>.`;
+  $('stlOrig').textContent = `הורדת קובצי ההדפסה: המקור`;
+  $('printInfo').innerHTML = `<b>ממלא את המדפסת: 1:${pl.ratio}.</b> ${pl.plates.map((x) => `${x.name === 'roof' ? 'גג, קובץ נפרד' : x.name === 'body' ? 'גוף עם פיתוח השטח' : 'מודל שלם'}: ${x.size[0]} × ${x.size[1]} מ"מ, גובה ${x.size[2]}`).join('; ')}. קיר של 20 ס"מ יוצא <b>${pl.wall} מ"מ</b>. ${pl.hasRoof ? 'הגג מודפס הפוך, ומונח מלמעלה.' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
   if (state.mode === 'model') history.replaceState(null, '', '?' + p);
@@ -426,7 +422,7 @@ $('liftBtn').onclick = () => {
   camera.position.set(controls.target.x + d * side, controls.target.y + d * up, controls.target.z + d * side);
 };
 function download(dna, tag) {
-  const cls = state.item.cls || 'large', pl = buildPlate(state.item.type, dna, sc[cls].ratio);
+  const pl = buildPlate(state.item.type, dna);
   pl.plates.forEach((x, n) => setTimeout(() => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
@@ -471,7 +467,7 @@ $('sortBar').addEventListener('click', (e) => {
   layoutGallery();
 });
 markSort();
-const opts = Object.keys(CLASSES).map((c) => `<optgroup label="${CLASSES[c].name}">${ENTRIES.filter((e) => e.cls === c).map((e) => `<option value="${e.uid}">${e.label} · ${e.sub} · ${e.titleEn}</option>`).join('')}</optgroup>`).join('');
+const opts = ENTRIES.map((e) => `<option value="${e.uid}">${e.label} · ${e.sub} · ${e.titleEn}</option>`).join('');
 ['cmpA', 'cmpB'].forEach((id, i) => {
   $(id).innerHTML = opts;
   $(id).value = state.cmp[i];
