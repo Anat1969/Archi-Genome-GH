@@ -10,8 +10,12 @@ export function guggenheim(b) {
   const { v, a, l, m } = b.d;
   const X = (i) => (i - 12.5) * U, Z = (j) => (j - 8) * U;
   const bx = (i1, i2, j1, j2, h1, h2, c = 'white') => b.bx(X(i1), X(i2), h1, h2, Z(j1), Z(j2), c);
-  const pr = (pts, h1, h2, c = 'white') => b.prism(pts.map(([i, j]) => [X(i), Z(j)]), h1, h2 - h1, c);
-  const lens = (i1, i2, j, w, h1, h2, c = 'white') => { const n = 8, p = []; for (let k = 0; k <= n; k++) p.push([i1 + ((i2 - i1) * k) / n, j - w * Math.sin((PI * k) / n)]); for (let k = n - 1; k > 0; k--) p.push([i1 + ((i2 - i1) * k) / n, j + w * Math.sin((PI * k) / n)]); pr(p, h1, h2, c); };
+  const pr = (pts, h1, h2, c = 'white', holes = []) => b.prism(pts.map(([i, j]) => [X(i), Z(j)]), h1, h2 - h1, c, holes.map((q) => q.map(([i, j]) => [X(i), Z(j)])));
+  // גושים חלולים, כדי לחסוך חומר וזמן בהדפסה: טבעת במקום גליל, וצינור עם מכסה במקום מנסרה מלאה
+  const ring = (cx, cz, r1, r2, h1, h2, c = 'white', seg = 40) => b.lathe([[r1, h1], [r2, h1], [r2, h2], [r1, h2]], cx, cz, c, seg);
+  const shrink = (pts, f) => { const ci = pts.reduce((q, e) => q + e[0], 0) / pts.length, cj = pts.reduce((q, e) => q + e[1], 0) / pts.length; return pts.map(([i, j]) => [ci + (i - ci) * f, cj + (j - cj) * f]); };
+  const tube = (pts, h1, h2, f, c = 'white') => { pr(pts, h1, h2 - 0.3, c, [shrink(pts, f)]); pr(pts, h2 - 0.3, h2, c); };
+  const lens = (i1, i2, j, w, h1, h2, c = 'white', hollow = 0) => { const n = 8, p = []; for (let k = 0; k <= n; k++) p.push([i1 + ((i2 - i1) * k) / n, j - w * Math.sin((PI * k) / n)]); for (let k = n - 1; k > 0; k--) p.push([i1 + ((i2 - i1) * k) / n, j + w * Math.sin((PI * k) / n)]); if (hollow) tube(p, h1, h2, hollow, c); else pr(p, h1, h2, c); };
   const CX = X(17), CZ = Z(8), MX = X(3.2), MZ = Z(11);
   const N = 5, hB = 3.9, y0 = 5.6, R0 = 5.95 * U, Ri = 4 * U, grow = 0.85 + 1.0 * (1 - v), tw = 0.5, gap = 0.3 + 0.7 * a;
   const R = (y) => R0 + (grow * (y - y0)) / hB, Rin = (y) => R(y) - tw, yT = y0 + N * hB;
@@ -23,22 +27,22 @@ export function guggenheim(b) {
   b.tree(X(1.3), Z(4), 8, 0.3); b.tree(X(1.5), Z(14.8), 6, 0.3); b.tree(X(22), Z(15), 5, 0.3);
   for (let k = 0; k < 2; k++) bx(7, 10, 12.2 + 0.14 * k, 12.34 + 0.14 * k, 0.3, 0.6 - 0.15 * k, 'floor'); // המדרגות אל לוגיית הכניסה
   // --- קומת הקרקע: זכוכית נסוגה מתחת לרצועה אופקית אחת, שקושרת את שתי הרוטונדות מעל לוגיית הכניסה ---
-  b.cyl(CX, 0.3, CZ, R0 - 2.5, 4.3, 'glass', { seg: 40 }); b.cyl(MX, 0.3, MZ, 2.1 * U, 4.3, 'glass', { seg: 30 });
+  ring(CX, CZ, R0 - 3, R0 - 2.5, 0.3, 4.2, 'glass'); ring(MX, MZ, 2.1 * U - 0.5, 2.1 * U, 0.3, 4.2, 'glass', 30);
   for (const [i, j] of [[7, 9.8], [7, 11.9], [10, 9.85], [10, 11.9]]) lens(i - 0.08, i + 0.08, j, 0.4, 0.3, 4.2); // ארבעת העמודים בצורת עלה
-  bx(0.9, 17, 9.9, 13.5, 4.2, y0); b.cyl(CX, 4.2, CZ, R0 + 1.2, y0 - 4.2, 'white', { seg: 48 }); b.cyl(MX, 4.2, MZ, 2.9 * U, y0 - 4.2, 'white', { seg: 36 });
+  bx(0.9, 17, 9.9, 13.5, 4.2, y0); ring(CX, CZ, Ri - 0.2, R0 + 1.2, 4.2, y0, 'white', 48); ring(MX, MZ, 2.1 * U - 0.5, 2.9 * U, 4.2, y0, 'white', 36);
   // --- הגרעינים שמאחורי הרוטונדה: מגדל המדרגות המשולש, המעלית החצי-עגולה, וגרעין השירות ---
-  pr([[8.7, 3.1], [13.3, 3.1], [10, 5.3]], 0.3, yT + 0.9); b.cyl(X(12.75), 0.3, Z(5.3), 0.9 * U, yT + 2.4, 'white', { seg: 20 });
-  bx(10.05, 12.3, 7.85, 9.95, 0.3, y0 + 2 * hB); b.cyl(X(12.3), 0.3, Z(8), 0.9 * U, y0 + 2 * hB - 0.3, 'white', { seg: 16, start: 0, len: PI });
+  tube([[8.7, 3.1], [13.3, 3.1], [10, 5.3]], 0.3, yT + 0.9, 0.72); ring(X(12.75), Z(5.3), 0.9 * U - 0.45, 0.9 * U, 0.3, yT + 2.4, 'white', 20); b.cyl(X(12.75), yT + 2.4, Z(5.3), 0.9 * U, 0.3, 'white', { seg: 20 });
+  tube([[10.05, 7.85], [12.3, 7.85], [12.3, 9.95], [10.05, 9.95]], 0.3, y0 + 2 * hB, 0.8); b.cyl(X(12.3), 0.3, Z(8), 0.9 * U, y0 + 2 * hB - 0.3, 'white', { seg: 16, start: 0, len: PI });
   b.cyl(X(15), 0.3, Z(3.9), 0.7 * U, y0 - 0.3, 'white', { seg: 18 });
-  bx(12.5, 18, -0.1, 2, 0.3, 8.3); bx(18, 21, -0.1, 1.2, 0.3, 4.6);
+  tube([[12.5, -0.1], [18, -0.1], [18, 2], [12.5, 2]], 0.3, 8.3, 0.85); tube([[18, -0.1], [21, -0.1], [21, 1.2], [18, 1.2]], 0.3, 4.6, 0.8);
   // --- הגלריה הגבוהה: אולם אחד בפינה, מוגבה ב-10 רגל, עם פינות מעוגלות ---
   const gg = [[18.8, 1.3], [24.5, 1.3], [24.85, 1.45], [25, 1.8], [25, 7.5], [24.85, 7.85], [24.5, 8], [22.9, 8], [22.9, 7], [18.8, 4.4]];
-  pr(gg, 0.3, 3.35, 'floor');
-  for (let k = 0; k < 7; k++) { const [i1, j1] = gg[k], [i2, j2] = gg[k + 1], d = Math.hypot(i2 - i1, j2 - j1), ei = ((j2 - j1) / d) * 0.14, ej = (-(i2 - i1) / d) * 0.14; pr([[i1, j1], [i2, j2], [i2 - ei, j2 - ej], [i1 - ei, j1 - ej]], 3.35, 9.4); }
+  pr(gg, 3.05, 3.35, 'floor');
+  for (let k = 0; k < 7; k++) { const [i1, j1] = gg[k], [i2, j2] = gg[k + 1], d = Math.hypot(i2 - i1, j2 - j1), ei = ((j2 - j1) / d) * 0.14, ej = (-(i2 - i1) / d) * 0.14; pr([[i1, j1], [i2, j2], [i2 - ei, j2 - ej], [i1 - ei, j1 - ej]], 0.3, 9.4); }
   // --- הרוטונדה הקטנה: שלוש קומות, ובתוכה גרעין המדרגות בצורת עלה ---
   const mr = 2.5 * U;
-  for (let k = 0; k < 3; k++) { b.lathe([[mr - 0.6, y0 + k * 3], [mr, y0 + k * 3], [mr, y0 + k * 3 + 2.6], [mr - 0.6, y0 + k * 3 + 2.6]], MX, MZ, 'white', 36); b.cyl(MX, y0 + k * 3 + 2.6, MZ, mr - 0.35, 0.4, 'glass', { seg: 36 }); }
-  b.cyl(MX, y0 + 9, MZ, mr + 0.5, 0.4, 'white', { seg: 36 }); lens(2.9, 7, 11, 0.9, 0.3, y0 + 10.2);
+  for (let k = 0; k < 3; k++) { b.lathe([[mr - 0.6, y0 + k * 3], [mr, y0 + k * 3], [mr, y0 + k * 3 + 2.6], [mr - 0.6, y0 + k * 3 + 2.6]], MX, MZ, 'white', 36); ring(MX, MZ, mr - 0.6, mr - 0.35, y0 + k * 3 + 2.6, y0 + k * 3 + 3, 'glass', 36); }
+  b.cyl(MX, y0 + 9, MZ, mr + 0.5, 0.4, 'white', { seg: 36 }); lens(2.9, 7, 11, 0.9, 0.3, y0 + 10.2, 'white', 0.75);
   // --- קליפת הרוטונדה: חמש רצועות בטון שמתרחבות כלפי מעלה, וביניהן רצועת אור צרה ---
   for (let k = 0; k < N; k++) {
     const ya = y0 + k * hB, yb = ya + hB - gap, nr = Math.round(m * 3);
@@ -47,20 +51,20 @@ export function guggenheim(b) {
     for (let j = 0; j < nr; j++) { const yy = ya + ((j + 1) * (hB - gap)) / (nr + 1); b.lathe([[R(yy), yy - 0.06], [R(yy) + 0.08, yy - 0.06], [R(yy) + 0.08, yy + 0.06], [R(yy), yy + 0.06]], CX, CZ, 'white', 64); }
   }
   b.lathe([[Rin(yT), yT], [R(yT), yT], [R(yT), yT + 0.9], [Rin(yT), yT + 0.9]], CX, CZ, 'white', 64); // מעקה הגג
-  b.cyl(CX, y0 - 0.02, CZ, R0 - 0.2, 0.3, 'floor', { seg: 48 }); // רצפת החלל המרכזי
+  // רצפת החלל המרכזי היא המדרכה עצמה: בתוכנית הגלריה הראשית במפלס 0.
   // --- הפנים: שתים עשרה צלעות רדיאליות, ורמפה אחת שעולה חמש הקפות סביב החלל. הרמפה מתרחבת עם הקליפה. ---
   const S = 24;
   for (let j = 0; j < 12; j++) b.box(Rin(y0) - 1.2, y0 + (N * hB) / 2, 0, 2.4, N * hB, 0.3, 'white', frame(CX, 0, CZ, (j * PI) / 6 + 0.13));
   for (let i = 0; i < N * S; i++) {
     const y = y0 + ((i + 0.5) * hB) / S, rw = Rin(y) - Ri, r = Ri + rw / 2, F = frame(CX, 0, CZ, (-i * 2 * PI) / S);
-    b.box(r, y, 0, rw + 0.2, 0.3, (2 * PI * Rin(y)) / S + 0.25, 'floor', F);
+    b.box(r, y, 0, rw + 0.2, 0.2, (2 * PI * Rin(y)) / S + 0.25, 'floor', F);
     b.box(Ri + 0.1, y + 0.6, 0, 0.2, 0.9, (2 * PI * Ri) / S + 0.12, 'white', F); // מעקה הרמפה, לצד החלל
   }
   // --- החלק שמתרומם: דיסקת הגג, ועליה כיפת הזכוכית בשתים עשרה פאות ---
   b.cur = 'roof'; b.roofUp = true;
   const rd = Rin(yT) - 0.12, dh = 2 + 3 * l;
-  b.cyl(CX, yT + 0.05, CZ, rd, 0.4, 'white', { seg: 48 });
-  b.cyl(CX, yT + 0.45, CZ, rd * 0.62, dh, 'glass', { seg: 12, top: rd * 0.12 });
+  ring(CX, CZ, rd * 0.55, rd, yT + 0.05, yT + 0.45, 'white', 48);
+  b.lathe([[rd * 0.62, yT + 0.45], [rd * 0.12, yT + 0.45 + dh], [0.05, yT + 0.45 + dh], [0.05, yT + 0.1 + dh], [rd * 0.12 - 0.2, yT + 0.1 + dh], [rd * 0.62 - 0.5, yT + 0.45]], CX, CZ, 'glass', 12);
   for (let j = 0; j < 12; j++) b.box(rd * 0.8, yT + 0.6, 0, rd * 0.36, 0.3, 0.3, 'white', frame(CX, 0, CZ, (j * PI) / 6));
   b.cur = 'body'; b.roofUp = false;
 }
