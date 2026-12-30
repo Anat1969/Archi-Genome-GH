@@ -74,7 +74,7 @@ export const LIBRARY = [
     projects: [
       { key: 'robie', titleEn: "Robie House", type: 'robie', title: 'בית רובי', place: 'שיקגו, ארצות הברית', year: 1910, dna: [55, 65, 45, 85], measured: false,
         file: '', wiki: 'Robie_House', story: 'קווים אופקיים ארוכים, וגג שנשלח הרחק מעבר לקירות.' },
-      { key: 'fallingwater', titleEn: "Fallingwater", type: 'fallingwater', title: 'בית המפל', place: 'מיל ראן, פנסילבניה, ארצות הברית', year: 1937, dna: [35, 60, 65, 85], measured: false,
+      { key: 'fallingwater', titleEn: "Fallingwater", type: 'fallingwater', title: 'בית המפל', place: 'מיל ראן, פנסילבניה, ארצות הברית', year: 1937, dna: [35, 60, 65, 85], measured: true, source: 'שרטוטי מדידה, סקר הבניינים ההיסטוריים PA-5346, ספריית הקונגרס',
         file: 'Fallingwater3.jpg', wiki: 'Fallingwater', story: 'ליבת אבן כבדה, ומרפסות שנשלחות מעל המפל.' },
       { key: 'guggenheim', titleEn: "Guggenheim Museum", type: 'guggenheim', title: 'מוזיאון גוגנהיים', place: 'ניו יורק, ארצות הברית', year: 1959, dna: [85, 25, 80, 25], measured: false,
         file: '', wiki: 'Solomon_R._Guggenheim_Museum', story: 'רמפה אחת רצופה, שמתרחבת כלפי מעלה סביב חלל של אור.' },
