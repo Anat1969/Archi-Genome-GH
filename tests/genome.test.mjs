@@ -49,6 +49,10 @@ for (const e of ENTRIES) {
   assert.ok(pl.fits, `${e.uid}: לא נכנס למדפסת ב-1:${sc[e.cls].ratio}, ${pl.plates.map((x) => x.size)}`);
   for (const x of pl.plates) assert.ok(Math.abs(x.geo.boundingBox.min.y) < 1e-6, `${e.uid}: הלוח לא על המשטח`);
 }
+// האוסף נקבע לפי גודל בלבד: עד 30 מ' מבנה, מעל זה בניין.
+const { SPLIT } = await import('../src/data.js');
+for (const e of ENTRIES) assert.equal(e.cls, Math.max(...e.dims) <= SPLIT ? 'small' : 'large', `${e.uid}: האוסף לא תואם לגודל ${Math.max(...e.dims)}`);
+for (const e of ENTRIES) assert.ok(e.en && e.titleEn, `${e.uid}: חסר שם באנגלית`);
 for (const it of ALL.filter((x) => x.key)) assert.ok(buildGeometry(it.type, it.dna, '#aaa', 5).geo.boundingBox.min.x < buildGeometry(it.type, it.dna, '#aaa').geo.boundingBox.min.x - 1, `${it.id}: הגג לא זז הצידה`);
-console.log(`  קני מידה: בתים 1:${sc.house.ratio}, מבני ציבור 1:${sc.public.ratio}`);
+console.log(`  קני מידה: מבנים 1:${sc.small.ratio}, בניינים 1:${sc.large.ratio}`);
 console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);

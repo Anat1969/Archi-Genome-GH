@@ -134,35 +134,72 @@ function addTag(html, x, y, z, cls, onclick) {
   tags.push({ el, p: new THREE.Vector3(x, y, z), edge: cls === 'rowLab' });
 }
 
-// גלריה: מדף לכל אוסף. בתוך מדף כל הבניינים באותו קנה מידה, ולכן אפשר להשוות גודל בעין.
-function layoutGallery() {
-  clearStage();
-  const per = view.clientWidth < 700 ? 3 : 9, key = state.sort;
-  const rows = [];
+// תמונת מודל קטנה. כל האוסף מצולם באותה מסגרת במטרים, ולכן הגדלים בו אמיתיים זה מול זה.
+function makeThumbs() {
+  if (ENTRIES[0].thumb) return;
+  const W = 360, H = 270, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(W, H, false);
+  const sn = new THREE.Scene();
+  sn.background = new THREE.Color('#ffffff');
+  const dl = new THREE.DirectionalLight('#fff6e6', 2.2);
+  dl.position.set(-0.5, 1, 0.8);
+  sn.add(new THREE.HemisphereLight('#ffffff', '#d8d4cc', 1.3), dl);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 4000), dir = new THREE.Vector3(1, 0.8, 1).normalize();
+  const ext = (e) => { const dg = Math.hypot(e.box[0], e.box[1]); return Math.max(dg / 2, ((0.87 * e.box[2] + 0.49 * dg) / 2) * (W / H)); };
   for (const cls of Object.keys(CLASSES)) {
-    const list = ENTRIES.filter((e) => e.cls === cls).sort((p, r) => sortVal(p, key) - sortVal(r, key));
-    for (let i = 0; i < list.length; i += per) rows.push({ cls, list: list.slice(i, i + per), first: i === 0 });
+    const list = ENTRIES.filter((e) => e.cls === cls), half = Math.max(...list.map(ext)) * 1.04;
+    Object.assign(cam, { left: -half, right: half, top: (half * H) / W, bottom: (-half * H) / W });
+    cam.updateProjectionMatrix();
+    for (const e of list) {
+      const m = new THREE.Mesh(e.geo, material);
+      m.rotation.y = -0.62;
+      sn.add(m);
+      cam.position.copy(dir).multiplyScalar(1500).add(new THREE.Vector3(0, e.box[2] / 2, 0));
+      cam.lookAt(0, e.box[2] / 2, 0);
+      r.render(sn, cam);
+      e.thumb = r.domElement.toDataURL('image/jpeg', 0.9);
+      sn.remove(m);
+    }
   }
-  rows.forEach((row, r) => {
-    const z = (r - (rows.length - 1) / 2) * ROW, c = sc[row.cls];
-    const cw = (per * CELL) / Math.max(row.list.length, per < 9 ? per : 5); // מדף קצר מקבל תאים רחבים יותר
-    const k = Math.min((cw * 0.86) / c.big, (ROW * 0.55) / c.tall);
-    row.list.forEach((e, i) => {
-      const x = (i - (row.list.length - 1) / 2) * cw;
-      addModel(e, x, z, k);
-      const val = key === 'size' ? `הממד הגדול: ${fmt(Math.max(...e.dims))} מ'` : `${DIALS[key].name} ${e.dna[key]}`;
-      addTag(`${e.label}<small>${val}</small>`, x, 0, z + CELL * 0.42, 'lab3' + (e.uid === state.uid ? ' on' : ''), () => { setMode('model'); select(withProject(byId(e.id), e.key)); });
-    });
-    if (row.first) addTag(`<b>${CLASSES[row.cls].name}</b> · אוסף אחד, קנה מידה אחד: <b>1:${c.ratio}</b>`, -(per / 2) * CELL, 0, z - ROW * 0.4, 'rowLab');
-  });
-  need = { w: per * CELL + 3, h: (rows.length - 1) * ROW * 0.62 + 26 };
-  view.style.height = view.clientWidth < 700 ? rows.length * 120 + 'px' : '';
-  $('status').innerHTML = `כל מדף הוא <b>אוסף אחד בקנה מידה אחד</b>, ולכן הגדלים בו אמיתיים זה מול זה. הסדר: מהקטן לגדול לפי <b>${SORTS.find((x) => x[0] === key)[1]}</b>. לחיצה על שם פותחת את המודל.`;
-  $('scaleKey').textContent = '';
-  setSun(0.3);
-  groundMat.opacity = 0.1;
-  resize();
+  r.dispose();
+  r.forceContextLoss();
 }
+
+// גלריה: טור לכל אוסף. בכל שורה: המודל, התמונה של הבניין, והשמות בעברית ובאנגלית.
+const plateOf = (e) => (e.plate ||= buildPlate(e.type, e.dna, sc[e.cls].ratio));
+function layoutGallery() {
+  makeThumbs();
+  const key = state.sort;
+  $('gallery').innerHTML = Object.keys(CLASSES).map((cls) => {
+    const list = ENTRIES.filter((e) => e.cls === cls).sort((p, r) => sortVal(p, key) - sortVal(r, key));
+    return `<section class="galCol"><h3><b>${CLASSES[cls].name}</b> <span>${CLASSES[cls].note} · ${list.length} מודלים</span><em>הדפסה 1:${sc[cls].ratio}</em></h3>
+      ${list.map((e) => {
+        const pl = plateOf(e), big = pl.plates[0].size;
+        return `<button type="button" class="card${e.uid === state.uid ? ' on' : ''}" data-uid="${e.uid}">
+          <img class="cardModel" src="${e.thumb}" alt="מודל: ${e.label}" />
+          <span class="cardPhoto" data-ph="${e.uid}"></span>
+          <span class="cardText"><strong>${e.label}</strong>${en(e.titleEn)}
+            <span class="who">${e.sub} ${en(e.en)}</span>
+            <small>${e.place}${e.place ? ', ' : ''}${e.year}</small>
+            <small>במציאות: ${fmt(e.dims[0])} × ${fmt(e.dims[1])} מ', גובה ${fmt(e.dims[2])}</small>
+            <small>בהדפסה: <b>${big[0]} × ${big[1]} מ"מ</b>, גובה ${big[2]}</small>
+            ${key === 'size' ? '' : `<small style="color:${DIALS[key].color}"><b>${DIALS[key].name} ${e.dna[key]}</b></small>`}</span></button>`;
+      }).join('')}</section>`;
+  }).join('');
+  for (const e of ENTRIES) photoOf(e).then((ph) => {
+    const box = document.querySelector(`[data-ph="${e.uid}"]`);
+    if (box) box.innerHTML = ph ? `<img src="${ph.src}" alt="${e.label}" loading="lazy" />` : '<i>אין תמונה חופשית</i>';
+  });
+  $('status').innerHTML = `האוסף נקבע <b>לפי גודל בלבד</b>. בכל טור <b>קנה מידה אחד</b>, במסך ובהדפסה, ולכן הגדלים בו אמיתיים זה מול זה. הסדר: מהקטן לגדול לפי <b>${SORTS.find((x) => x[0] === key)[1]}</b>.`;
+  $('scaleKey').textContent = '';
+}
+$('gallery').addEventListener('click', (e) => {
+  const c = e.target.closest('.card');
+  if (!c) return;
+  const it = byUid(c.dataset.uid);
+  setMode('model');
+  select(withProject(byId(it.id), it.key));
+});
 
 // השוואה: שני בניינים זה לצד זה, ומתחתם מה משותף ומה מפריד.
 const WORD = (d) => (d <= 10 ? 'זהה' : d <= 30 ? 'קרוב' : 'מנוגד');
@@ -174,10 +211,13 @@ function layoutCompare() {
   const same = state.sameScale, big = Math.max(span(A), span(B));
   [A, B].forEach((e, i) => {
     const x = (i ? -1 : 1) * 11; // הראשון מימין, כמו שקוראים בעברית
+    const img = $(i ? 'cmpImgB' : 'cmpImgA');
+    img.hidden = true;
+    photoOf(e).then((ph) => { if (ph && byUid(state.cmp[i]) === e) { img.src = ph.src; img.alt = e.label; img.hidden = false; } });
     addModel(e, x, 0, 17 / (same ? big : span(e)));
-    addTag(`${e.label}<small>${e.sub} · ${fmt(e.dims[0])} × ${fmt(e.dims[1])} מ', גובה ${fmt(e.dims[2])}</small>`, x, 0, 10.5, 'lab3 on', () => { setMode('model'); select(withProject(byId(e.id), e.key)); });
+    addTag(`${e.label} · ${e.titleEn}<small>${e.sub} · ${e.en}</small><small>${e.place}${e.place ? ', ' : ''}${e.year} · ${fmt(e.dims[0])} × ${fmt(e.dims[1])} מ', גובה ${fmt(e.dims[2])}</small>`, x, 0, 10.5, 'lab3 on', () => { setMode('model'); select(withProject(byId(e.id), e.key)); });
   });
-  need = { w: 46, h: 30 };
+  need = { w: view.clientWidth < 700 ? 46 : 64, h: 30 };
   view.style.height = '';
   const rowsHtml = DIALS.map((d, i) => {
     const a = A.dna[i], b = B.dna[i], df = Math.abs(a - b);
@@ -222,6 +262,7 @@ function setMode(mode) {
   lab.visible = m;
   controls.enabled = m;
   $('labels').style.display = m ? 'none' : '';
+  $('gallery').hidden = mode !== 'gallery';
   if (mode === 'gallery') layoutGallery();
   else if (mode === 'compare') layoutCompare();
   else { view.style.height = ''; setSun(state.dna[2] / 100); update(); }
@@ -244,6 +285,7 @@ function resize() {
 }
 new ResizeObserver(resize).observe(view);
 renderer.setAnimationLoop(() => {
+  if (state.mode === 'gallery') return;
   if (state.mode !== 'model') {
     renderer.render(scene, ortho);
     placeLabels();
@@ -272,7 +314,7 @@ function renderList() {
     .filter(Boolean)
     .map((it) => `<button class="item ${it.id === state.item.id ? 'on' : ''}" data-id="${it.id}" type="button">
       <svg viewBox="-16 -16 32 32" width="30" height="30">${radarSvg(it.dna, null, 14)}</svg>
-      <span><strong>${it.name}</strong><small>${it.typology}</small></span></button>`)
+      <span><strong>${it.name}</strong><small>${it.en ? `<span dir="ltr">${it.en}</span>` : it.typology}</small></span></button>`)
     .join('');
 }
 $('list').addEventListener('click', (e) => {
@@ -289,6 +331,7 @@ function withProject(item, key) {
   const p = base.projects.find((x) => x.key === key) || base.projects[0];
   return { ...base, ...p, work: `${p.title}, ${p.place}, ${p.year}` };
 }
+const en = (t) => (t ? `<span class="en" dir="ltr" lang="en">${t}</span>` : '');
 function renderProjects(item) {
   const box = $('projs');
   if (!item.projects) return (box.innerHTML = '');
@@ -298,7 +341,7 @@ function renderProjects(item) {
     (hi - lo <= 20 ? fixed : moving).push(hi - lo <= 20 ? `<b style="color:${d.color}">${d.name}</b> (${lo} עד ${hi})` : `<b style="color:${d.color}">${d.name}</b> (${lo} עד ${hi})`);
   });
   box.innerHTML = `<div class="projRow">${item.projects.map((p) => `<button type="button" class="proj ${p.key === item.key ? 'on' : ''}" data-key="${p.key}">
-      <strong>${p.title}</strong><small>${p.place.split(',')[0]}, ${p.year}</small>
+      <strong>${p.title}</strong><small class="en">${p.titleEn}</small><small>${p.place.split(',')[0]}, ${p.year}</small>
       <span class="bars">${p.dna.map((n, i) => `<i style="height:${Math.max(2, n * 0.22)}px;background:${DIALS[i].color}"></i>`).join('')}</span></button>`).join('')}</div>
     <p class="constLine"><span>קבוע בשלושתם:</span> ${fixed.join(', ') || 'אין'}. <span>משתנה מבניין לבניין:</span> ${moving.join(', ') || 'אין'}.</p>`;
 }
@@ -315,7 +358,8 @@ function select(item, dna) {
   renderList();
   $('kind').textContent = `${item.kind} · ${item.typology}`;
   $('name').textContent = item.name;
-  $('work').textContent = item.work;
+  $('name').innerHTML = `${item.name} ${en(item.en)}`;
+  $('work').innerHTML = `${item.work} ${en(item.titleEn)}`;
   $('thesis').textContent = item.story || item.thesis;
   renderProjects(item);
   renderDials();
@@ -340,7 +384,7 @@ $('dials').addEventListener('input', (e) => {
 });
 
 function update() {
-  const { item, dna, mm } = state;
+  const { item, dna } = state;
   let changed = 0;
   dna.forEach((val, i) => {
     $('out' + i).textContent = val;
@@ -361,12 +405,11 @@ function update() {
     const [w, d, h] = info.dims;
     $('scaleKey').innerHTML = `במטרים: ${fmt(w)} × ${fmt(d)}, גובה ${fmt(h)}. ${item.measured ? 'לפי מידות הבניין' : 'המידות הן הערכה'}. הפס הכהה: ${info.bar.len} מ'. הדמות: 1.75 מ'.`;
   }
+  const cls = item.cls || 'large', pl = buildPlate(item.type, dna, sc[cls].ratio);
   $('stlMine').disabled = !changed;
-  $('stlMine').textContent = changed ? 'הורדת קובץ: עם השינויים שלי' : 'הזיזו מכוון כדי ליצור גרסה משלכם';
-  const s = toSTL(info.closed || mesh.geometry, mm);
-  const cls = item.cls || 'public', pl = buildPlate(item.type, dna, sc[cls].ratio);
-  $('stlKit').textContent = `הורדה בקנה המידה של האוסף, 1:${pl.ratio}`;
-  $('printInfo').innerHTML = `קובץ <b>STL</b>: ${s.size[0]} × ${s.size[1]} מ"מ, גובה ${s.size[2]}. קנה מידה <b>1:${s.ratio}</b>. הבסיס מחבר את כל החלקים. חלקים שלוחים דורשים <b>תמיכות</b>.` + `<br><b>האוסף "${CLASSES[cls].name}", 1:${pl.ratio}:</b> ${pl.plates.map((x) => `${x.name === 'roof' ? 'גג' : x.name === 'body' ? 'גוף' : x.name === 'kit' ? 'גוף וגג יחד' : 'מודל שלם'} ${x.size[0]} × ${x.size[1]} מ"מ, גובה ${x.size[2]}`).join('; ')}. ${pl.fits ? 'נכנס למשטח המדפסת.' : 'גדול ממשטח המדפסת.'}`;
+  $('stlMine').textContent = changed ? `הורדה: עם השינויים שלי, 1:${pl.ratio}` : 'הזיזו מכוון כדי ליצור גרסה משלכם';
+  $('stlOrig').textContent = `הורדה: המקור, 1:${pl.ratio}`;
+  $('printInfo').innerHTML = `<b>אוסף ה${CLASSES[cls].name} (${CLASSES[cls].note}): תמיד 1:${pl.ratio}.</b> כך כל המודלים באוסף עומדים זה ליד זה באותו קנה מידה.<br>${pl.plates.map((x) => `${x.name === 'roof' ? 'גג' : x.name === 'body' ? 'גוף' : x.name === 'kit' ? 'גוף וגג יחד' : 'מודל שלם'}: ${x.size[0]} × ${x.size[1]} מ"מ, גובה ${x.size[2]}`).join('; ')}. ${pl.fits ? 'נכנס למשטח המדפסת.' : 'גדול ממשטח המדפסת.'} חלקים שלוחים דורשים <b>תמיכות</b>.`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
   if (state.mode === 'model') history.replaceState(null, '', '?' + p);
@@ -382,16 +425,16 @@ $('liftBtn').onclick = () => {
   const d = camera.position.distanceTo(controls.target), up = state.lift ? 0.78 : 0.42, side = Math.sqrt((1 - up * up) / 2);
   camera.position.set(controls.target.x + d * side, controls.target.y + d * up, controls.target.z + d * side);
 };
-$('stlKit').onclick = () => {
-  const cls = state.item.cls || 'public', pl = buildPlate(state.item.type, state.dna, sc[cls].ratio);
+function download(dna, tag) {
+  const cls = state.item.cls || 'large', pl = buildPlate(state.item.type, dna, sc[cls].ratio);
   pl.plates.forEach((x, n) => setTimeout(() => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
-    a.download = `archi-genome-${state.uid.replace(':', '-')}-${x.name}-1to${pl.ratio}.stl`;
+    a.download = `archi-genome-${state.uid.replace(':', '-')}-${tag}-${x.name}-1to${pl.ratio}.stl`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }, n * 400));
-};
+}
 $('share').onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
@@ -402,25 +445,6 @@ function flash(btn, text) {
   const old = btn.textContent;
   btn.textContent = text;
   setTimeout(() => (btn.textContent = old), 1600);
-}
-$('sizes').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  state.mm = +b.dataset.mm;
-  [...$('sizes').children].forEach((x) => x.classList.toggle('on', x === b));
-  update();
-});
-[...$('sizes').children].forEach((x) => x.classList.toggle('on', +x.dataset.mm === state.mm));
-
-function download(dna, tag) {
-  const { geo } = buildGeometry(state.item.type, dna, state.item.color);
-  const { buffer } = toSTL(geo, state.mm);
-  geo.dispose();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([buffer], { type: 'model/stl' }));
-  a.download = `archi-genome-${state.item.id}${state.item.key ? '-' + state.item.key : ''}-${tag}-${dna.join('-')}-${state.mm}mm.stl`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 $('stlMine').onclick = () => download(state.dna, 'mine');
 $('stlOrig').onclick = () => download(state.item.dna, 'source');
@@ -447,7 +471,7 @@ $('sortBar').addEventListener('click', (e) => {
   layoutGallery();
 });
 markSort();
-const opts = Object.keys(CLASSES).map((c) => `<optgroup label="${CLASSES[c].name}">${ENTRIES.filter((e) => e.cls === c).map((e) => `<option value="${e.uid}">${e.label}${e.key ? ' · ' + e.sub : ''}</option>`).join('')}</optgroup>`).join('');
+const opts = Object.keys(CLASSES).map((c) => `<optgroup label="${CLASSES[c].name}">${ENTRIES.filter((e) => e.cls === c).map((e) => `<option value="${e.uid}">${e.label} · ${e.sub} · ${e.titleEn}</option>`).join('')}</optgroup>`).join('');
 ['cmpA', 'cmpB'].forEach((id, i) => {
   $(id).innerHTML = opts;
   $(id).value = state.cmp[i];
@@ -483,31 +507,38 @@ async function commonsInfo(file) {
   const e = ii.extmetadata || {};
   return (refCache[file] = { src: ii.thumburl || ii.url, page: ii.descriptionurl, artist: esc(e.Artist?.value).slice(0, 60), license: esc(e.LicenseShortName?.value) });
 }
+// תמונה לכל פריט: קובץ מאומת בוויקישיתוף, ואם אין, התמונה החופשית הראשית של הערך בוויקיפדיה.
+async function photoOf(e) {
+  const k = e.file || 'wiki:' + e.wiki;
+  if (k in refCache && !e.file) return refCache[k];
+  try {
+    if (e.file) return await commonsInfo(e.file);
+    if (!e.wiki) return (refCache[k] = null);
+    const u = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=960&pilicense=free&titles=' + encodeURIComponent(e.wiki);
+    const pg = Object.values((await (await fetch(u)).json()).query.pages)[0];
+    return (refCache[k] = pg.thumbnail ? { src: pg.thumbnail.source, page: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(pg.pageimage), artist: '', license: 'תמונה חופשית מוויקיפדיה' } : null);
+  } catch { return null; }
+}
 async function renderRef(item) {
   const box = $('ref');
   if (item.id === 'photo') return (box.innerHTML = '');
   const wikiLink = item.wiki ? `<a href="https://en.wikipedia.org/wiki/${item.wiki}" target="_blank" rel="noopener">הבניין בוויקיפדיה</a>` : '';
   const cap = item.projects
-    ? `<figcaption><b>${item.title}</b><br><span class="lbl">אדריכל:</span> ${item.name}<br><span class="lbl">מקום:</span> ${item.place}<br><span class="lbl">שנה:</span> ${item.year}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`
-    : `<figcaption><span class="lbl">צורת המודל, מפרויקט אחד:</span><br><b>${item.work}</b><br>
+    ? `<figcaption><b>${item.title}</b> ${en(item.titleEn)}<br><span class="lbl">אדריכל:</span> ${item.name} ${en(item.en)}<br><span class="lbl">מקום:</span> ${item.place}<br><span class="lbl">שנה:</span> ${item.year}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`
+    : `<figcaption><span class="lbl">צורת המודל, מפרויקט אחד:</span><br><b>${item.work}</b> ${en(item.titleEn)}<br>
     <span class="lbl">המכוונים, מהשפה כולה. ניכרת גם ב:</span><br>${item.also}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`;
-  box.innerHTML = (item.file ? `<img id="refImg" alt="${item.work}" />` : `<div class="noimg">לא נמצאה תמונה חופשית מאומתת של הבניין.</div>`) + cap;
-  if (!item.file) return;
-  try {
-    const ref = await commonsInfo(item.file);
-    if (state.item !== item) return;
-    const credit = `צילום: ${ref.artist || 'לא צוין'}, ${ref.license}, <a href="${ref.page}" target="_blank" rel="noopener">ויקישיתוף</a>`;
-    $('refImg').src = ref.src;
-    $('refCredit').innerHTML = credit;
-    $('refImg').onclick = () => {
-      $('bigImg').src = ref.src;
-      $('bigCap').innerHTML = `<b>${item.work}</b>. ${credit}`;
-      $('big').showModal();
-    };
-  } catch {
-    if (state.item !== item) return;
-    $('refImg').replaceWith(Object.assign(document.createElement('div'), { className: 'noimg', textContent: 'התמונה לא נטענה כרגע.' }));
-  }
+  box.innerHTML = `<img id="refImg" alt="${item.work}" />` + cap;
+  const ref = await photoOf(item);
+  if (state.item !== item) return;
+  if (!ref) return $('refImg').replaceWith(Object.assign(document.createElement('div'), { className: 'noimg', textContent: 'לא נמצאה תמונה חופשית של הבניין.' }));
+  const credit = `צילום: ${ref.artist || 'לא צוין'}, ${ref.license}, <a href="${ref.page}" target="_blank" rel="noopener">המקור</a>`;
+  $('refImg').src = ref.src;
+  $('refCredit').innerHTML = credit;
+  $('refImg').onclick = () => {
+    $('bigImg').src = ref.src;
+    $('bigCap').innerHTML = `<b>${item.work}</b>. ${credit}`;
+    $('big').showModal();
+  };
 }
 
 // ---------- גנום מתמונה ----------
