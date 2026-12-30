@@ -44,6 +44,12 @@ scene.add(hemi, sun, sun.target);
 
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
 const dark = new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.9 });
+// תצוגת הדפסה: חומר אחד, כמו פלסטיק בצבע אחד, ומשטח המדפסת מתחת
+const plastic = new THREE.MeshStandardMaterial({ color: '#d9d6cf', roughness: 0.7 });
+const bedMesh = new THREE.Mesh(new THREE.BoxGeometry(256, 0.6, 256), new THREE.MeshStandardMaterial({ color: '#2b2e33', roughness: 1 }));
+bedMesh.position.y = -0.3;
+bedMesh.receiveShadow = true;
+bedMesh.visible = false;
 const groundMat = new THREE.ShadowMaterial({ opacity: 0.2 });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), groundMat);
 ground.rotation.x = -Math.PI / 2;
@@ -61,7 +67,7 @@ const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), dark);
 head.position.y = 1.62;
 figure.add(body, head);
 const bar = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), dark);
-lab.add(mesh, figure, bar);
+lab.add(mesh, figure, bar, bedMesh);
 scene.add(lab);
 let info = null;
 
@@ -73,6 +79,23 @@ function setSun(l) {
   groundMat.opacity = 0.16 + 0.22 * l;
 }
 function rebuild(refit = false) {
+  const pv = state.printView;
+  mesh.material = pv ? plastic : material;
+  figure.visible = bar.visible = !pv;
+  bedMesh.visible = pv;
+  $('printBtn').classList.toggle('on', pv);
+  if (pv) { // בדיוק הגאומטריה של קובץ ההדפסה, במילימטרים, ממורכזת על המשטח
+    const pl = buildPlate(state.item.type, state.dna, 0, state.long), g = pl.plates[0].geo, bb = g.boundingBox;
+    g.translate(-(bb.max.x + bb.min.x) / 2, 0, -(bb.max.z + bb.min.z) / 2);
+    g.computeBoundingBox();
+    info = { ...buildGeometry(state.item.type, state.dna, state.item.color), geo: g, plate: pl };
+    $('liftBtn').hidden = true;
+    mesh.geometry.dispose();
+    mesh.geometry = g;
+    if (state.mode === 'model') setSun(0.35);
+    if (refit) fit();
+    return;
+  }
   info = buildGeometry(state.item.type, state.dna, state.item.color);
   if (state.lift && info.hasRoof) { // הגג מתרומם, והמידות נשארות של הבניין הסגור
     const closed = info;
@@ -91,6 +114,7 @@ function rebuild(refit = false) {
 }
 function fit() {
   const size = info.geo.boundingBox.getSize(new THREE.Vector3());
+  if (state.printView) size.set(256, size.y, 256);
   const k = 20 / Math.max(size.x, size.z, size.y * 1.2);
   lab.scale.setScalar(k);
   controls.target.set(0, size.y * k * 0.42, 0);
@@ -181,6 +205,7 @@ function layoutGallery() {
             <small>במציאות: ${fmt(e.dims[0])} × ${fmt(e.dims[1])} מ', גובה ${fmt(e.dims[2])}</small>
             <small>בהדפסה: <b>1:${pl.ratio}</b> · ${big[0]} × ${big[1]} מ"מ, גובה ${big[2]}</small>
             <small>${e.hasRoof ? '<b>גג נפתח, פנים בנוי</b>' : 'גוש אטום, עדיין בלי פנים'}</small>
+            <span class="cardBtns"><span class="dl" data-dl="${e.uid}" data-long="180">הורדה, חסכוני</span><span class="dl" data-dl="${e.uid}" data-long="250">הורדה, מלא</span><span class="dl" data-pv="${e.uid}">איך יודפס</span></span>
             ${key === 'size' ? '' : `<small style="color:${DIALS[key].color}"><b>${DIALS[key].name} ${e.dna[key]}</b></small>`}</span></button>`;
       }).join('')}`;
   for (const e of ENTRIES) photoOf(e).then((ph) => {
@@ -194,6 +219,8 @@ $('gallery').addEventListener('click', (e) => {
   const c = e.target.closest('.card');
   if (!c) return;
   const it = byUid(c.dataset.uid);
+  if (e.target.dataset.dl) return saveStl(it, it.dna, '', +e.target.dataset.long);
+  state.printView = !!e.target.dataset.pv;
   setMode('model');
   select(withProject(byId(it.id), it.key));
 });
@@ -399,6 +426,7 @@ function update() {
         ? `שינית <b>${changed}</b> מכוונים, ועדיין נשארת אצל <b>${item.name}</b> (${self}% דמיון למקור).`
         : `שינית <b>${changed}</b> מכוונים, והתקרבת אל <b>${near.item.name}</b> (${near.s}%). למקור נשארו ${self}%.`;
     const [w, d, h] = info.dims;
+    if (state.printView) $('status').innerHTML = `<b>תצוגת הדפסה:</b> זה בדיוק הקובץ שיורד. המשטח הכהה הוא משטח המדפסת, 256 × 256 מ"מ. בצבע אחד, כמו שיודפס.`;
     $('scaleKey').innerHTML = `במטרים: ${fmt(w)} × ${fmt(d)}, גובה ${fmt(h)}. ${item.measured ? 'לפי מידות הבניין' : 'המידות הן הערכה'}. הפס הכהה: ${info.bar.len} מ'. הדמות: 1.75 מ'.`;
   }
   const pl = buildPlate(item.type, dna, 0, state.long);
@@ -422,15 +450,23 @@ $('liftBtn').onclick = () => {
   const d = camera.position.distanceTo(controls.target), up = state.lift ? 0.78 : 0.42, side = Math.sqrt((1 - up * up) / 2);
   camera.position.set(controls.target.x + d * side, controls.target.y + d * up, controls.target.z + d * side);
 };
+$('printBtn').onclick = () => {
+  state.printView = !state.printView;
+  state.lift = false;
+  controls.autoRotate = false;
+  $('spinBtn').classList.remove('on');
+  rebuild(true);
+  update();
+};
+function saveStl(e, dna, tag, long) {
+  const pl = buildPlate(e.type, dna, 0, long), x = pl.plates[0], a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
+  a.download = `${(e.titleEn || e.id).replace(/[^A-Za-z0-9]+/g, '-')}${tag}_1to${pl.ratio}.stl`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 function download(dna, tag) {
-  const pl = buildPlate(state.item.type, dna, 0, state.long);
-  pl.plates.forEach((x, n) => setTimeout(() => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
-    a.download = `archi-genome-${state.uid.replace(':', '-')}-${tag}-${x.name}-1to${pl.ratio}.stl`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }, n * 400));
+  return saveStl(state.item, dna, tag === 'mine' ? '_mine' : '', state.long);
 }
 $('share').onclick = async () => {
   try {
@@ -447,6 +483,7 @@ $('sizes').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   state.long = +b.dataset.long;
+  if (state.printView) rebuild(true);
   [...$('sizes').children].forEach((x) => x.classList.toggle('on', x === b));
   update();
 });
