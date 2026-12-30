@@ -8,13 +8,14 @@ import * as ANDO from './ando.js';
 import { savoye } from './savoye.js';
 import { guggenheim } from './guggenheim.js';
 import { barcelona } from './barcelona.js';
+import { gilardi } from './gilardi.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -195,22 +196,6 @@ const T = {
       b.block({ x: (R() - 0.5) * 2 * s, y, z: (R() - 0.5) * 2 * s, w: 5.2 + 2.2 * R(), h, d: 5 + 2 * R(), floors: 1, bands: 2 });
       y += h;
     }
-  },
-  // באראגן: קירות צבע, מגדל, ושוקת מים.
-  planes(b) {
-    const { v, a } = b.d, th = 0.3 + 0.8 * v, slot = a * 1.4;
-    const wall = (x, z, len, rot, h, c) => {
-      const lo = h * 0.55 - slot / 2;
-      b.block({ x, z, w: len, h: lo, d: th, rot, win: false, c });
-      b.block({ x, y: lo + slot, z, w: len, h: h - lo - slot, d: th, rot, win: false, c });
-      if (slot > 0.1) b.box(0, lo + slot / 2, 0, len - 0.2, slot, 0.08, 'glow', frame(x, 0, z, rot));
-    };
-    wall(0, -3, 13, 0, 6.5, 'c1');
-    wall(-5, 1, 8, Math.PI / 2, 4.5, 'c2');
-    wall(3.5, 2.5, 6, 0, 3.2, 'mat');
-    b.block({ x: 4.5, z: -0.6, w: 3.4, h: 8.5, d: 3.4, floors: 2, bays: 1, c: 'c1' });
-    b.box(-1, 0.25, 0.6, 6, 0.5, 1.6);
-    b.box(-1, 0.52, 0.6, 5.6, 0.06, 1.2, 'glass');
   },
   // גותיקה: אולם, אגפים, תומכות, חוצה ושני מגדלים.
   nave(b) {
