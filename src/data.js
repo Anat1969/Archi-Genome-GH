@@ -113,7 +113,7 @@ export const LIBRARY = [
     thesis: 'אין חזית ואין פינה: המסה בתנועה.',
   },
   {
-    id: 'gehry', en: "Frank Gehry", titleEn: "Guggenheim Museum Bilbao", file: 'Museo Guggenheim, Bilbao (31273245344).jpg', wiki: 'Guggenheim_Museum_Bilbao',
+    id: 'gehry', en: "Frank Gehry", titleEn: "Guggenheim Museum Bilbao", measured: true, source: 'תוכנית הקומה של משרד גרי, בכיול לפי גלריית הסירה; הגבהים בהערכה לפי החתכים', file: 'Museo Guggenheim, Bilbao (31273245344).jpg', wiki: 'Guggenheim_Museum_Bilbao',
     also: "מוזיאון ויטרה לעיצוב, וייל אם ריין, 1989; אולם וולט דיסני, לוס אנג'לס, 2003", kind: 'אדריכל', name: 'פרנק גרי', type: 'shards',
     typology: 'גופים מוטים ומפורקים',
     work: 'מוזיאון גוגנהיים, בילבאו, 1997',

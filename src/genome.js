@@ -13,13 +13,14 @@ import { vals } from './vals.js';
 import { newmuseum } from './newmuseum.js';
 import { dhaka } from './dhaka.js';
 import { boston } from './boston.js';
+import { bilbao } from './bilbao.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -148,19 +149,6 @@ const T = {
         x: 2.4 * Math.sin(t * 2.6), y: i * fh, rot: t * 1.5,
         w: 11 * (0.55 + 0.45 * Math.cos(t * 2.3)) * k, h: fh, d: 6 * (0.72 + 0.28 * Math.sin(t * 3.1)) * k,
         floors: 1, bands: 1,
-      });
-    }
-  },
-  // גרי: גופים מוטים שמתפזרים ככל שהנפח יורד.
-  shards(b) {
-    const { v } = b.d, R = rand(7);
-    const spread = 1.4 + 3.6 * (1 - v), tilt = 0.05 + 0.32 * (1 - v);
-    for (let i = 0; i < 7; i++) {
-      const ang = (i / 7) * Math.PI * 2 + R();
-      const rr = i === 0 ? 0 : spread * (0.6 + 0.6 * R());
-      b.block({
-        x: Math.cos(ang) * rr, y: -0.4, z: Math.sin(ang) * rr, rot: R() * 3, tilt: (R() - 0.5) * 2 * tilt,
-        w: 3 + 3 * R(), h: 4.5 + 5 * R(), d: 2.6 + 2.4 * R(), floors: 2,
       });
     }
   },
