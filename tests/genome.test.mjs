@@ -37,7 +37,7 @@ for (const it of ALL) {
 const dims = (id) => buildGeometry(LIBRARY.find((x) => x.id === id).type, LIBRARY.find((x) => x.id === id).dna, '#aaa').dims;
 const near = (val, want, tol, msg) => assert.ok(Math.abs(val - want) <= tol, `${msg}: ${val.toFixed(1)} במקום ${want}`);
 // כנסיית האור לפי שרטוט העבודה: 18.38 אורך חיצוני, ועם הקיר החופשי 21.5. הגובה מרצפת המזבח (‎-0.95) עד ראש הגג.
-near(dims('ando')[2], 7.7, 0.5, 'כנסיית האור גובה'); near(dims('ando')[0], 21.5, 1, 'כנסיית האור אורך');
+near(dims('ando')[2], 7.6, 0.5, 'כנסיית האור גובה'); near(dims('ando')[0], 21.5, 1, 'כנסיית האור אורך');
 { const c = buildGeometry('azuma', [95, 5, 70, 90], '#aaa').dims; near(c[0], 14.25, 0.1, 'בית אזומה אורך'); near(c[1], 3.45, 0.1, 'בית אזומה רוחב'); near(c[2], 6.1, 0.15, 'בית אזומה גובה'); }
 near(dims('gothic')[1], 130, 15, 'שארטר אורך'); near(dims('gothic')[2], 105, 10, 'שארטר גובה מגדל');
 near(dims('sanaa')[2], 53, 6, 'המוזיאון החדש גובה');
