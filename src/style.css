@@ -150,9 +150,6 @@ dialog form { text-align: left; margin-top: 12px; }
 .constLine { font-size: 12.5px; margin: 6px 0 0; color: var(--ink); }
 .constLine span { color: var(--mute); }
 body.table .projs { display: none; }
-.liftBtn { position: absolute; left: 8px; top: 8px; background: var(--ink); color: #fff; }
-.liftBtn[hidden], #stlKit[hidden] { display: none; }
-body.table .liftBtn { display: none; }
 .seg { display: flex; box-shadow: var(--shadow); }
 .seg button { font: inherit; font-size: 14px; border: 0; padding: 9px 16px; cursor: pointer; background: #fff; color: var(--ink); }
 .seg button.on { background: var(--ink); color: #fff; }
@@ -175,6 +172,34 @@ body.table .liftBtn { display: none; }
 body.table .ref, body.table .title { display: none; }
 body.table .view { cursor: default; }
 
+.tools { display: none; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--mute); margin-top: 8px; flex: none; }
+.tools button { font: inherit; font-size: 13px; border: 0; background: var(--soft); color: var(--ink); padding: 6px 12px; cursor: pointer; box-shadow: var(--shadow); }
+.tools button:hover { background: #e9e8e3; }
+.tools button.on, #liftBtn { background: var(--ink); color: #fff; }
+.tools select { font: inherit; font-weight: 700; border: 0; background: var(--soft); padding: 6px 8px; max-width: 46vw; }
+.tools .sep { margin-inline-start: 14px; }
+.tools .chk { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+.pairs { display: contents; }
+body.model #viewBar, body.gallery #sortBar, body.compare #cmpBar { display: flex; }
+#liftBtn[hidden] { display: none; }
+body.gallery .ref, body.gallery .title, body.gallery .projs, body.compare .ref, body.compare .title, body.compare .projs { display: none; }
+body.gallery .view, body.compare .view { cursor: default; }
+.cmpBox { display: none; flex: none; font-size: 13px; }
+body.compare .cmpBox { display: block; }
+body.compare .panel, body.gallery .panel { display: none; }
+body.compare .lab, body.gallery .lab { grid-template-columns: 250px 1fr; }
+.cmpHead, .cmpRow { display: grid; grid-template-columns: 70px 1fr 130px 130px 56px; gap: 10px; align-items: center; padding: 3px 0; }
+.cmpHead { color: var(--mute); font-size: 12px; }
+.cmpBar { direction: ltr; position: relative; height: 10px; background: var(--soft); }
+.cmpBar i { position: absolute; top: 3px; height: 4px; opacity: 0.55; }
+.cmpBar u { position: absolute; top: 0; width: 3px; height: 10px; background: var(--ink); margin-left: -1px; }
+.cmpRow em { font-style: normal; font-weight: 700; text-align: center; padding: 1px 4px; }
+.cmpRow em.w0 { background: var(--soft); }
+.cmpRow em.w2 { background: var(--ink); color: #fff; }
+.cmpIns { margin: 8px 0 0; padding: 0 18px 0 0; line-height: 1.55; }
+.cmpIns .story { background: #fff3b0; list-style: none; margin: 6px -18px 0 0; padding: 5px 10px; }
+#labels .rowLab { transform: none; font-size: 13px; background: rgba(255,255,255,.9); padding: 2px 6px; }
+
 @media (max-width: 980px) {
   html, body { height: auto; }
   body { display: block; overflow: auto; }
@@ -186,8 +211,10 @@ body.table .view { cursor: default; }
   .bar { gap: 8px; padding: 8px 12px; }
   .bar .btn, .seg button { padding: 8px 10px; font-size: 13px; white-space: nowrap; }
   #labels .lab3 { font-size: 9.5px; padding: 1px 3px; white-space: normal; width: 62px; line-height: 1.1; }
-  #labels .lab3 small, #labels .rowLab { display: none; }
-  body.table .view { height: 58vh; }
+  #labels .lab3 small { display: none; }
+  .cmpHead, .cmpRow { grid-template-columns: 52px 1fr 74px 74px 44px; gap: 5px; font-size: 11.5px; }
+  body.compare .lab, body.gallery .lab { display: block; }
+  body.compare .view { height: 46vh; }
   .ref { position: static; width: auto; display: grid; grid-template-columns: 42% 1fr; margin: 6px 0; }
   .ref img { height: 100%; }
   .promise { display: none; }

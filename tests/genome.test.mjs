@@ -40,12 +40,15 @@ near(dims('ando')[2], 5.9, 0.4, 'כנסיית האור גובה'); near(dims('an
 near(dims('gothic')[1], 130, 15, 'שארטר אורך'); near(dims('gothic')[2], 105, 10, 'שארטר גובה מגדל');
 near(dims('sanaa')[2], 53, 6, 'המוזיאון החדש גובה');
 near(dims('corbu')[0], 21.5, 2, 'סבואה רוחב'); near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
-// לוח ההדפסה המתפרק: שלושת הבניינים של אנדו, ב-1:300, נכנסים למשטח המדפסת.
-for (const it of ALL.filter((x) => x.key)) {
-  const pl = buildPlate(it.type, it.dna, 300);
-  assert.ok(pl && pl.fits, `${it.id}: הלוח לא נכנס למדפסת, ${pl && pl.size}`);
-  assert.ok(Math.abs(pl.geo.boundingBox.min.y) < 1e-6, `${it.id}: הלוח לא על המשטח`);
-  assert.ok(buildGeometry(it.type, it.dna, '#aaa', 5).geo.boundingBox.min.x < buildGeometry(it.type, it.dna, '#aaa').geo.boundingBox.min.x - 1, `${it.id}: הגג לא זז הצידה`);
-  console.log(`  לוח ${it.title}: ${pl.size.join(' × ')} מ"מ`);
+// שני אוספים, שני קני מידה: כל פריט נכנס למשטח המדפסת בקנה המידה של האוסף שלו.
+const { ENTRIES } = await import('../src/data.js');
+const { classScales } = await import('../src/scale.js');
+const sc = classScales();
+for (const e of ENTRIES) {
+  const pl = buildPlate(e.type, e.dna, sc[e.cls].ratio);
+  assert.ok(pl.fits, `${e.uid}: לא נכנס למדפסת ב-1:${sc[e.cls].ratio}, ${pl.plates.map((x) => x.size)}`);
+  for (const x of pl.plates) assert.ok(Math.abs(x.geo.boundingBox.min.y) < 1e-6, `${e.uid}: הלוח לא על המשטח`);
 }
+for (const it of ALL.filter((x) => x.key)) assert.ok(buildGeometry(it.type, it.dna, '#aaa', 5).geo.boundingBox.min.x < buildGeometry(it.type, it.dna, '#aaa').geo.boundingBox.min.x - 1, `${it.id}: הגג לא זז הצידה`);
+console.log(`  קני מידה: בתים 1:${sc.house.ratio}, מבני ציבור 1:${sc.public.ratio}`);
 console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);

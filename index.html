@@ -15,7 +15,8 @@
     <p class="promise">בוחרים <b>אדריכל</b>. מסובבים <b>ארבעה מכוונים</b>. מדפיסים את <b>הגנום</b>.</p>
     <div class="seg" id="mode" role="tablist" aria-label="תצוגה">
       <button type="button" data-mode="model" class="on">מודל</button>
-      <button type="button" data-mode="table">טבלה</button>
+      <button type="button" data-mode="gallery">גלריה</button>
+      <button type="button" data-mode="compare">השוואה</button>
     </div>
     <button class="btn ghost" id="howBtn" type="button">איך זה עובד</button>
   </header>
@@ -40,15 +41,22 @@
         </div>
         <p class="thesis"><mark id="thesis"></mark></p>
       </div>
-      <div class="tableBar" id="tableBar" hidden>
-        <label>שורות לפי <select id="axY"></select></label>
-        <label>סדר בשורה לפי <select id="axX"></select></label>
-        <span>גובה הבמה: <b id="axZ"></b></span>
-        <label class="chk"><input type="checkbox" id="trueScale" /> קנה מידה אחיד</label>
+      <div class="tools" id="sortBar"></div>
+      <div class="tools" id="cmpBar">
+        <select id="cmpA" aria-label="בניין ראשון"></select><span>מול</span><select id="cmpB" aria-label="בניין שני"></select>
+        <label class="chk"><input type="checkbox" id="sameScale" /> אותו קנה מידה</label>
+        <span class="sep">השוואות מוצעות</span><span id="cmpPairs" class="pairs"></span>
+      </div>
+      <div class="tools" id="viewBar">
+        <span>מבט</span>
+        <button type="button" data-view="iso">איזומטרי</button><button type="button" data-view="top">מבט על</button><button type="button" data-view="front">חזית</button><button type="button" data-view="side">צד</button>
+        <button type="button" id="spinBtn" class="on">סיבוב</button>
+        <button type="button" id="liftBtn" hidden>הרם גג</button>
       </div>
       <div class="projs" id="projs"></div>
-      <div class="view" id="view"><canvas id="canvas"></canvas><div id="labels"></div><p class="scaleKey" id="scaleKey"></p><button class="btn liftBtn" id="liftBtn" type="button" hidden>הרם גג</button></div>
+      <div class="view" id="view"><canvas id="canvas"></canvas><div id="labels"></div><p class="scaleKey" id="scaleKey"></p></div>
       <figure class="ref" id="ref"></figure>
+      <div class="cmpBox" id="cmpBox"></div>
       <p class="status" id="status"></p>
     </section>
 
@@ -71,7 +79,7 @@
       </div>
       <button class="btn primary wide" id="stlMine" type="button">הורדת קובץ: עם השינויים שלי</button>
       <button class="btn wide" id="stlOrig" type="button">הורדת קובץ: המקור</button>
-        <button class="btn wide" id="stlKit" type="button" hidden>הורדת ערכה מתפרקת, 1:300</button>
+        <button class="btn primary wide" id="stlKit" type="button">הורדת ערכה מתפרקת, 1:300</button>
       <p class="hint" id="printInfo"></p>
     </aside>
   </main>
@@ -86,7 +94,7 @@
       <li><b>מכוונים</b> ארבעה פרמטרים. כל תזוזה משנה את הגיאומטריה מיד.</li>
       <li><b>משווים</b>: הקו האפור במכוון הוא המקור. האפליקציה אומרת לאיזה אדריכל התקרבת.</li>
       <li><b>קנה מידה</b>: כל מודל בנוי במטרים, במידות פרויקט העוגן. הדמות הכהה היא אדם בגובה 1.75 מ', והפס הכהה הוא מידה עגולה.</li>
-      <li><b>טבלה</b>: כל הספרייה במסך אחד. שורות, סדר בשורה וגובה הבמה הם שלושה צירים של הגנום.</li>
+      <li><b>גלריה</b>: שני אוספים, לכל אוסף קנה מידה אחד להדפסה. <b>השוואה</b>: שני בניינים זה לצד זה, ומה משותף ומה מפריד.</li>
       <li><b>מדפיסים</b>: קובץ STL של המקור, או של הגרסה שלך.</li>
     </ol>
     <div id="howDials"></div>
