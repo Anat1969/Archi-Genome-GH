@@ -136,6 +136,20 @@ dialog form { text-align: left; margin-top: 12px; }
 #big img { display: block; max-width: 100%; max-height: 74vh; margin: 0 auto; }
 #big p { font-size: 13px; color: var(--mute); margin: 8px 0 0; }
 
+.projs:empty { display: none; }
+.projs { flex: none; margin-top: 8px; }
+.projRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.proj { font: inherit; border: 0; background: var(--soft); color: var(--ink); padding: 7px 12px; cursor: pointer; text-align: right; display: grid; grid-template-columns: auto auto; gap: 0 12px; align-items: end; }
+.proj strong { font-size: 14px; font-weight: 700; }
+.proj small { grid-column: 1; font-size: 11.5px; color: var(--mute); }
+.proj .bars { grid-column: 2; grid-row: 1 / 3; display: flex; gap: 2px; align-items: flex-end; height: 22px; direction: ltr; }
+.proj .bars i { width: 5px; display: block; }
+.proj.on { background: var(--ink); color: #fff; }
+.proj.on small { color: #cfcfcf; }
+.proj.on .bars i { outline: 1px solid rgba(255,255,255,.5); }
+.constLine { font-size: 12.5px; margin: 6px 0 0; color: var(--ink); }
+.constLine span { color: var(--mute); }
+body.table .projs { display: none; }
 .seg { display: flex; box-shadow: var(--shadow); }
 .seg button { font: inherit; font-size: 14px; border: 0; padding: 9px 16px; cursor: pointer; background: #fff; color: var(--ink); }
 .seg button.on { background: var(--ink); color: #fff; }

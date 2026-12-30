@@ -12,7 +12,8 @@ const sig = (type, dna) => {
 };
 
 let checked = 0;
-for (const it of LIBRARY) {
+const ALL = LIBRARY.flatMap((it) => (it.projects ? it.projects.map((p) => ({ ...it, ...p, id: it.id + ':' + p.key })) : [it]));
+for (const it of ALL) {
   for (const dna of [it.dna, [0, 0, 0, 0], [100, 100, 100, 100], [0, 100, 0, 100], [100, 0, 100, 0]]) {
     const { geo } = buildGeometry(it.type, dna, it.color);
     const pos = geo.attributes.position.array;
@@ -35,8 +36,8 @@ for (const it of LIBRARY) {
 // קנה מידה: המידות הראשיות של פרויקטי העוגן המדודים, במטרים.
 const dims = (id) => buildGeometry(LIBRARY.find((x) => x.id === id).type, LIBRARY.find((x) => x.id === id).dna, '#aaa').dims;
 const near = (val, want, tol, msg) => assert.ok(Math.abs(val - want) <= tol, `${msg}: ${val.toFixed(1)} במקום ${want}`);
-near(dims('ando')[2], 6.28, 1, 'אנדו גובה');
+near(dims('ando')[2], 5.9, 0.4, 'כנסיית האור גובה'); near(dims('ando')[1], 17.7, 3, 'כנסיית האור אורך');
 near(dims('gothic')[1], 130, 15, 'שארטר אורך'); near(dims('gothic')[2], 105, 10, 'שארטר גובה מגדל');
 near(dims('sanaa')[2], 53, 6, 'המוזיאון החדש גובה');
 near(dims('corbu')[0], 21.5, 2, 'סבואה רוחב'); near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
-console.log(`עבר: ${LIBRARY.length} טיפולוגיות, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);
+console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);

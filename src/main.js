@@ -240,14 +240,41 @@ $('list').addEventListener('click', (e) => {
   select(b.dataset.id === 'photo' ? state.item : byId(b.dataset.id));
 });
 
+// אדריכל עם כמה פרויקטים: הפריט הפעיל הוא האדריכל ועליו הפרויקט שנבחר.
+function withProject(item, key) {
+  const base = item.id === 'photo' ? item : byId(item.id);
+  if (!base.projects) return item;
+  const p = base.projects.find((x) => x.key === key) || base.projects[0];
+  return { ...base, ...p, work: `${p.title}, ${p.place}, ${p.year}` };
+}
+function renderProjects(item) {
+  const box = $('projs');
+  if (!item.projects) return (box.innerHTML = '');
+  const fixed = [], moving = [];
+  DIALS.forEach((d, i) => {
+    const vals = item.projects.map((p) => p.dna[i]), lo = Math.min(...vals), hi = Math.max(...vals);
+    (hi - lo <= 20 ? fixed : moving).push(hi - lo <= 20 ? `<b style="color:${d.color}">${d.name}</b> (${lo} עד ${hi})` : `<b style="color:${d.color}">${d.name}</b> (${lo} עד ${hi})`);
+  });
+  box.innerHTML = `<div class="projRow">${item.projects.map((p) => `<button type="button" class="proj ${p.key === item.key ? 'on' : ''}" data-key="${p.key}">
+      <strong>${p.title}</strong><small>${p.place.split(',')[0]}, ${p.year}</small>
+      <span class="bars">${p.dna.map((n, i) => `<i style="height:${Math.max(2, n * 0.22)}px;background:${DIALS[i].color}"></i>`).join('')}</span></button>`).join('')}</div>
+    <p class="constLine"><span>קבוע בשלושתם:</span> ${fixed.join(', ') || 'אין'}. <span>משתנה מבניין לבניין:</span> ${moving.join(', ') || 'אין'}.</p>`;
+}
+$('projs').addEventListener('click', (e) => {
+  const b = e.target.closest('.proj');
+  if (b) select(withProject(state.item, b.dataset.key));
+});
+
 function select(item, dna) {
+  item = withProject(item, item.key);
   state.item = item;
   state.dna = dna ? [...dna] : [...item.dna];
   renderList();
   $('kind').textContent = `${item.kind} · ${item.typology}`;
   $('name').textContent = item.name;
   $('work').textContent = item.work;
-  $('thesis').textContent = item.thesis;
+  $('thesis').textContent = item.story || item.thesis;
+  renderProjects(item);
   renderDials();
   renderRef(item);
   rebuild(true);
@@ -296,6 +323,7 @@ function update() {
   const s = toSTL(mesh.geometry, mm);
   $('printInfo').innerHTML = `קובץ <b>STL</b>: ${s.size[0]} × ${s.size[1]} מ"מ, גובה ${s.size[2]}. קנה מידה <b>1:${s.ratio}</b>. הבסיס מחבר את כל החלקים. חלקים שלוחים דורשים <b>תמיכות</b>.`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
+  if (item.key) p.set('p', item.key);
   if (state.mode === 'table') p.set('v', 'table');
   history.replaceState(null, '', '?' + p);
 }
@@ -327,7 +355,7 @@ function download(dna, tag) {
   geo.dispose();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([buffer], { type: 'model/stl' }));
-  a.download = `archi-genome-${state.item.id}-${tag}-${dna.join('-')}-${state.mm}mm.stl`;
+  a.download = `archi-genome-${state.item.id}${state.item.key ? '-' + state.item.key : ''}-${tag}-${dna.join('-')}-${state.mm}mm.stl`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -365,7 +393,9 @@ async function renderRef(item) {
   const box = $('ref');
   if (item.id === 'photo') return (box.innerHTML = '');
   const wikiLink = item.wiki ? `<a href="https://en.wikipedia.org/wiki/${item.wiki}" target="_blank" rel="noopener">הבניין בוויקיפדיה</a>` : '';
-  const cap = `<figcaption><span class="lbl">צורת המודל, מפרויקט אחד:</span><br><b>${item.work}</b><br>
+  const cap = item.projects
+    ? `<figcaption><b>${item.title}</b><br><span class="lbl">אדריכל:</span> ${item.name}<br><span class="lbl">מקום:</span> ${item.place}<br><span class="lbl">שנה:</span> ${item.year}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`
+    : `<figcaption><span class="lbl">צורת המודל, מפרויקט אחד:</span><br><b>${item.work}</b><br>
     <span class="lbl">המכוונים, מהשפה כולה. ניכרת גם ב:</span><br>${item.also}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`;
   box.innerHTML = (item.file ? `<img id="refImg" alt="${item.work}" />` : `<div class="noimg">לא נמצאה תמונה חופשית מאומתת של הבניין.</div>`) + cap;
   if (!item.file) return;
@@ -431,5 +461,5 @@ if (!localStorage.getItem('ag-seen')) {
 }
 
 resize();
-select(state.item, state.dna);
+select(withProject(state.item, q.get('p')), q.get('d') ? state.dna : null);
 setMode(state.mode);

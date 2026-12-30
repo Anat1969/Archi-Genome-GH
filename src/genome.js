@@ -3,6 +3,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { Builder as Kit } from './kit.js';
+import * as ANDO from './ando.js';
+// מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water };
+const ENV = new Set(['water', 'ground', 'green', 'rock']); // סביבה: נכנסת למודל, לא למידות הבניין
+
 const rand = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -227,7 +233,7 @@ const T = {
   },
 };
 
-export const TYPES = Object.keys(T);
+export const TYPES = [...new Set([...Object.keys(T), ...Object.keys(REAL)])];
 
 // קנה מידה: מיחידות התכנון למטרים, [רוחב, גובה, עומק], כך שהמודל במידות פרויקט העוגן.
 const SCALE = {
@@ -241,6 +247,11 @@ const NICE = [1, 2, 5, 10, 20, 50, 100];
 // dna: ארבעה ערכים 0 עד 100, בסדר נפח, פתח, אור, חומריות.
 export function buildParts(type, dna) {
   const [v, a, l, m] = dna.map((x) => Math.min(1, Math.max(0, x / 100)));
+  if (REAL[type]) {
+    const k = new Kit({ v, a, l, m });
+    REAL[type](k);
+    return k.parts;
+  }
   const b = new Builder({ v, a, l, m });
   (T[type] || T.ando)(b);
   const S = new THREE.Matrix4().makeScale(...(SCALE[type] || [1, 1, 1]));
@@ -261,11 +272,20 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0') {
     glass: new THREE.Color('#27313c'),
     glow: new THREE.Color('#ffd76a'),
     base: new THREE.Color('#e4e2dc'),
+    water: new THREE.Color('#8fb9cc'), ground: new THREE.Color('#dcd9d1'), metal: new THREE.Color('#3a3d42'),
+    green: new THREE.Color('#9db07f'), rock: new THREE.Color('#8a857b'), white: new THREE.Color('#f6f5f1'),
   };
+  const own = new THREE.Box3();
   const geos = parts.map((p) => {
-    const g = new THREE.BoxGeometry(...p.s);
-    g.applyMatrix4(p.m);
+    let g = p.g;
+    if (!g) {
+      g = new THREE.BoxGeometry(...p.s).toNonIndexed();
+      g.deleteAttribute('uv');
+      g.applyMatrix4(p.m);
+    }
     paint(g, palette[p.c] || palette.mat);
+    g.computeBoundingBox();
+    if (!ENV.has(p.c)) own.union(g.boundingBox);
     return g;
   });
   const tmp = mergeGeometries(geos);
@@ -275,7 +295,8 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0') {
   const span = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
   const pad = span * 0.05, bt = span * 0.02; // הבסיס יחסי לגודל: 2 מ"מ במודל של 100 מ"מ
   const low = Math.min(bb.min.y, 0) - bt; // גופים מוטים שוקעים בבסיס, לא מתחתיו
-  const base = new THREE.BoxGeometry(bb.max.x - bb.min.x + 2 * pad, 0.001 * span - low, bb.max.z - bb.min.z + 2 * pad);
+  const base = new THREE.BoxGeometry(bb.max.x - bb.min.x + 2 * pad, 0.001 * span - low, bb.max.z - bb.min.z + 2 * pad).toNonIndexed();
+  base.deleteAttribute('uv');
   base.translate((bb.max.x + bb.min.x) / 2, (0.001 * span + low) / 2, (bb.max.z + bb.min.z) / 2);
   paint(base, palette.base);
   const geo = mergeGeometries([...geos, base]);
@@ -287,7 +308,7 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0') {
   const barLen = NICE.filter((n) => n <= span * 0.3).pop() || 1;
   return {
     geo, count: parts.length,
-    dims: [bb.max.x - bb.min.x, bb.max.z - bb.min.z, bb.max.y - Math.max(bb.min.y, 0)], // מטרים: רוחב, עומק, גובה
+    dims: [own.max.x - own.min.x, own.max.z - own.min.z, own.max.y - Math.max(own.min.y, 0)], // מטרים: רוחב, עומק, גובה
     figure: [hx - pad * 0.5, top, hz - pad * 0.45],
     bar: { len: barLen, pos: [-hx + pad * 0.4 + barLen / 2, top, hz - pad * 0.45], t: span * 0.008 },
   };
