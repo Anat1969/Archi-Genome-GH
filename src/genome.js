@@ -244,6 +244,15 @@ const SCALE = {
 };
 const NICE = [1, 2, 5, 10, 20, 50, 100];
 
+// קנה מידה: מיחידות התכנון למטרים, [רוחב, גובה, עומק], כך שהמודל במידות פרויקט העוגן.
+const SCALE = {
+  ando: [1, 1, 1], pilotis: [2, 1, 2], tlv: [2.4, 1.15, 2.4], pavilion: [3.1, 1, 1.7],
+  terraces: [2.1, 0.95, 1.5], kahn: [6.5, 4.1, 6.5], brut: [5, 4, 5], twist: [10, 7, 10],
+  shards: [9, 5.3, 9], strata: [4.8, 1, 3.8], stack: [3.1, 3.15, 4.8], planes: [0.77, 1.1, 2.4],
+  nave: [4.4, 4.2, 6.85],
+};
+const NICE = [1, 2, 5, 10, 20, 50, 100];
+
 // dna: ארבעה ערכים 0 עד 100, בסדר נפח, פתח, אור, חומריות.
 export function buildParts(type, dna) {
   const [v, a, l, m] = dna.map((x) => Math.min(1, Math.max(0, x / 100)));
