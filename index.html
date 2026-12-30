@@ -54,7 +54,8 @@
         <button type="button" id="liftBtn" hidden>הרם גג</button>
       </div>
       <div class="projs" id="projs"></div>
-      <div class="view" id="view"><canvas id="canvas"></canvas><div id="labels"></div><p class="scaleKey" id="scaleKey"></p></div>
+      <div class="gal" id="gallery" hidden></div>
+      <div class="view" id="view"><img class="cmpPhoto a" id="cmpImgA" hidden /><img class="cmpPhoto b" id="cmpImgB" hidden /><canvas id="canvas"></canvas><div id="labels"></div><p class="scaleKey" id="scaleKey"></p></div>
       <figure class="ref" id="ref"></figure>
       <div class="cmpBox" id="cmpBox"></div>
       <p class="status" id="status"></p>
@@ -72,14 +73,8 @@
       </div>
 
       <h2 class="mt">הדפסה בתלת־ממד</h2>
-      <div class="sizes" id="sizes" role="radiogroup" aria-label="גודל המודל">
-        <button type="button" data-mm="60">60 מ"מ</button>
-        <button type="button" data-mm="100" class="on">100 מ"מ</button>
-        <button type="button" data-mm="150">150 מ"מ</button>
-      </div>
       <button class="btn primary wide" id="stlMine" type="button">הורדת קובץ: עם השינויים שלי</button>
       <button class="btn wide" id="stlOrig" type="button">הורדת קובץ: המקור</button>
-        <button class="btn primary wide" id="stlKit" type="button">הורדת ערכה מתפרקת, 1:300</button>
       <p class="hint" id="printInfo"></p>
     </aside>
   </main>
@@ -94,7 +89,7 @@
       <li><b>מכוונים</b> ארבעה פרמטרים. כל תזוזה משנה את הגיאומטריה מיד.</li>
       <li><b>משווים</b>: הקו האפור במכוון הוא המקור. האפליקציה אומרת לאיזה אדריכל התקרבת.</li>
       <li><b>קנה מידה</b>: כל מודל בנוי במטרים, במידות פרויקט העוגן. הדמות הכהה היא אדם בגובה 1.75 מ', והפס הכהה הוא מידה עגולה.</li>
-      <li><b>גלריה</b>: שני אוספים, לכל אוסף קנה מידה אחד להדפסה. <b>השוואה</b>: שני בניינים זה לצד זה, ומה משותף ומה מפריד.</li>
+      <li><b>גלריה</b>: שני טורים לפי גודל, מבנים ובניינים. לכל טור קנה מידה אחד להדפסה, ולצד כל מודל התמונה של הבניין. <b>השוואה</b>: שני בניינים זה לצד זה, ומה משותף ומה מפריד.</li>
       <li><b>מדפיסים</b>: קובץ STL של המקור, או של הגרסה שלך.</li>
     </ol>
     <div id="howDials"></div>
