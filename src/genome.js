@@ -9,13 +9,14 @@ import { savoye } from './savoye.js';
 import { guggenheim } from './guggenheim.js';
 import { barcelona } from './barcelona.js';
 import { gilardi } from './gilardi.js';
+import { vals } from './vals.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -175,17 +176,6 @@ const T = {
         w: 3 + 3 * R(), h: 4.5 + 5 * R(), d: 2.6 + 2.4 * R(), floors: 2,
       });
     }
-  },
-  // זומתור: מונוליט שסדקים צרים מחלקים, על מצע של אור.
-  strata(b) {
-    const { v, a, l } = b.d, R = rand(3);
-    const W = 12, D = 9, nx = 2 + Math.round((1 - v) * 3), nz = 2 + Math.round((1 - v) * 2);
-    const gap = 0.12 + 0.4 * a + 0.35 * l;
-    b.box(0, 0.06, 0, W - 0.2, 0.12, D - 0.2, 'glow');
-    const bw = (W - (nx - 1) * gap) / nx, bd = (D - (nz - 1) * gap) / nz;
-    for (let i = 0; i < nx; i++)
-      for (let j = 0; j < nz; j++)
-        b.block({ x: -W / 2 + bw / 2 + i * (bw + gap), z: -D / 2 + bd / 2 + j * (bd + gap), w: bw, h: 4.6 + R(), d: bd, win: false, bands: 9 });
   },
   // SANAA: קופסאות מוערמות, וההסטה גדלה ככל שהנפח יורד.
   stack(b) {

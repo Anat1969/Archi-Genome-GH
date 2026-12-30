@@ -97,7 +97,7 @@ export const LIBRARY = [
     thesis: 'גוש מונומנטלי שפתח גאומטרי אחד מאיר.',
   },
   {
-    id: 'zumthor', en: "Peter Zumthor", titleEn: "Therme Vals", measured: true, file: '2005-08-06-Therme-Vals-Peter-Zumthor 08.jpg', wiki: '7132_Thermal_Baths',
+    id: 'zumthor', en: "Peter Zumthor", titleEn: "Therme Vals", measured: true, source: 'תוכנית מפלס הרחצה וחתך לאורך, ממשרד זומתור; הכיול לפי אורך החזית', file: '2005-08-06-Therme-Vals-Peter-Zumthor 08.jpg', wiki: '7132_Thermal_Baths',
     also: "קפלת ברודר קלאוס, מכרניך, 2007; מוזיאון קולומבה, קלן, 2007", kind: 'אדריכל', name: 'פיטר זומתור', type: 'strata',
     typology: 'מונוליט של שכבות וסדקים',
     work: 'המרחצאות התרמיים, ואלס, 1996',
