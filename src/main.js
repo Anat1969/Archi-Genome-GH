@@ -118,6 +118,7 @@ function select(item, dna) {
   $('work').textContent = item.work;
   $('thesis').textContent = item.thesis;
   renderDials();
+  renderRef(item);
   rebuild(true);
   update();
 }
@@ -196,6 +197,43 @@ function download(dna, tag) {
 }
 $('stlMine').onclick = () => download(state.dna, 'mine');
 $('stlOrig').onclick = () => download(state.item.dna, 'source');
+
+// ---------- פרויקט העוגן: התמונה שהמודל נשען עליה ----------
+const refCache = {};
+const esc = (t) => String(t ?? '').replace(/<[^>]*>/g, '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).trim();
+async function commonsInfo(file) {
+  if (refCache[file]) return refCache[file];
+  const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata%7Curl&iiurlwidth=960&titles=' + encodeURIComponent('File:' + file);
+  const j = await (await fetch(u)).json();
+  const ii = Object.values(j.query.pages)[0].imageinfo?.[0];
+  if (!ii) throw new Error('no image');
+  const e = ii.extmetadata || {};
+  return (refCache[file] = { src: ii.thumburl || ii.url, page: ii.descriptionurl, artist: esc(e.Artist?.value).slice(0, 60), license: esc(e.LicenseShortName?.value) });
+}
+async function renderRef(item) {
+  const box = $('ref');
+  if (item.id === 'photo') return (box.innerHTML = '');
+  const wikiLink = item.wiki ? `<a href="https://en.wikipedia.org/wiki/${item.wiki}" target="_blank" rel="noopener">הבניין בוויקיפדיה</a>` : '';
+  const cap = `<figcaption><span class="lbl">צורת המודל, מפרויקט אחד:</span><br><b>${item.work}</b><br>
+    <span class="lbl">המכוונים, מהשפה כולה. ניכרת גם ב:</span><br>${item.also}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`;
+  box.innerHTML = (item.file ? `<img id="refImg" alt="${item.work}" />` : `<div class="noimg">לא נמצאה תמונה חופשית מאומתת של הבניין.</div>`) + cap;
+  if (!item.file) return;
+  try {
+    const info = await commonsInfo(item.file);
+    if (state.item !== item) return;
+    const credit = `צילום: ${info.artist || 'לא צוין'}, ${info.license}, <a href="${info.page}" target="_blank" rel="noopener">ויקישיתוף</a>`;
+    $('refImg').src = info.src;
+    $('refCredit').innerHTML = credit;
+    $('refImg').onclick = () => {
+      $('bigImg').src = info.src;
+      $('bigCap').innerHTML = `<b>${item.work}</b>. ${credit}`;
+      $('big').showModal();
+    };
+  } catch {
+    if (state.item !== item) return;
+    $('refImg').replaceWith(Object.assign(document.createElement('div'), { className: 'noimg', textContent: 'התמונה לא נטענה כרגע.' }));
+  }
+}
 
 // ---------- גנום מתמונה ----------
 $('file').addEventListener('change', async (e) => {

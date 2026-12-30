@@ -37,6 +37,7 @@
         <p class="thesis"><mark id="thesis"></mark></p>
       </div>
       <div class="view" id="view"><canvas id="canvas"></canvas></div>
+      <figure class="ref" id="ref"></figure>
       <p class="status" id="status"></p>
     </section>
 
@@ -68,7 +69,8 @@
     <p><b>החזון:</b> שפה של אדריכל היא לא תמונה. היא <mark>צירוף של החלטות</mark> שאפשר לכוון, להשוות ולהחזיק ביד.</p>
     <p><b>המטרה:</b> להפוך אדריכל או סגנון ל<b>מודל תלת־ממדי</b> של הטיפולוגיה שלו, לשנות אותו, ולהדפיס.</p>
     <ol>
-      <li><b>בוחרים</b> אדריכל או סגנון. המודל נבנה מהטיפולוגיה שלו.</li>
+      <li><b>בוחרים</b> אדריכל או סגנון. <b>צורת המודל</b> נגזרת מפרויקט אחד, פרויקט העוגן, ותמונתו מוצגת לצד המודל.</li>
+      <li><b>ערכי המכוונים</b> מתארים את השפה הכוללת של האדריכל, לא רק את הפרויקט הזה.</li>
       <li><b>מכוונים</b> ארבעה פרמטרים. כל תזוזה משנה את הגיאומטריה מיד.</li>
       <li><b>משווים</b>: הקו האפור במכוון הוא המקור. האפליקציה אומרת לאיזה אדריכל התקרבת.</li>
       <li><b>מדפיסים</b>: קובץ STL של המקור, או של הגרסה שלך.</li>
@@ -77,6 +79,8 @@
     <p class="hint">עובדה: שם, בניין, מקום ושנה. פרשנות: ערכי הגנום, המשפט המסכם והמודל עצמו. המודל הוא הפשטה של טיפולוגיה, לא העתק של בניין.</p>
     <form method="dialog"><button class="btn primary">הבנתי</button></form>
   </dialog>
+
+  <dialog id="big"><img id="bigImg" alt="" /><p id="bigCap"></p><form method="dialog"><button class="btn primary">סגירה</button></form></dialog>
 
   <script type="module" src="/src/main.js"></script>
 </body>
