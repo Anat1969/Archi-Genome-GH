@@ -1,0 +1,310 @@
+// הגנום התלת־ממדי: טיפולוגיה + ארבעה מכוונים = רשימת גופים.
+// אין כאן DOM, כדי שאפשר יהיה לבדוק את המודל גם בלי דפדפן.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const rand = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const ID = new THREE.Matrix4();
+const frame = (x, y, z, rot = 0, tilt = 0) =>
+  new THREE.Matrix4()
+    .makeTranslation(x, y, z)
+    .multiply(new THREE.Matrix4().makeRotationY(rot))
+    .multiply(new THREE.Matrix4().makeRotationZ(tilt));
+
+class Builder {
+  constructor(d) {
+    this.d = d;
+    this.parts = [];
+  }
+  box(cx, cy, cz, sx, sy, sz, c = 'mat', F = ID) {
+    if (sx < 0.02 || sy < 0.02 || sz < 0.02) return;
+    this.parts.push({ s: [sx, sy, sz], m: F.clone().multiply(new THREE.Matrix4().makeTranslation(cx, cy, cz)), c });
+  }
+  // גוף בנוי: ליבה, קומות, עמודי חזית ושכבות חומר. כל המכוונים פועלים כאן.
+  block(o) {
+    const { a, l, m } = this.d;
+    const { w, h, d } = o;
+    const F = frame(o.x || 0, o.y || 0, o.z || 0, o.rot || 0, o.tilt || 0);
+    const c = o.c || 'mat';
+    const r = Math.min(0.08 + 0.4 * l, Math.min(w, d) * 0.22);
+    if (o.win === false || a < 0.05) {
+      this.box(0, h / 2, 0, w, h, d, c, F);
+    } else {
+      this.box(0, h / 2, 0, w - 2 * r, h - 0.04, d - 2 * r, 'glass', F);
+      const nf = o.floors || Math.max(1, Math.round(h / 3));
+      const fh = h / nf;
+      const sh = Math.max(0.14, fh * (1 - 0.9 * a));
+      for (let j = 0; j <= nf; j++) {
+        const lo = Math.max(0, j * fh - sh / 2), hi = Math.min(h, j * fh + sh / 2);
+        this.box(0, (lo + hi) / 2, 0, w, hi - lo, d, c, F);
+      }
+      for (const [L, alongX] of [[w, true], [d, false]]) {
+        const nb = o.bays || Math.max(1, Math.round(L / 1.8));
+        const pw = Math.max(0.16, (L / nb) * (1 - 0.92 * a));
+        for (let i = 0; i <= nb; i++) {
+          const p = -L / 2 + (i * L) / nb;
+          const lo = Math.max(-L / 2, p - pw / 2), hi = Math.min(L / 2, p + pw / 2);
+          for (const s of [-1, 1]) {
+            if (alongX) this.box((lo + hi) / 2, h / 2, s * (d / 2 - r / 2), hi - lo, h, r, c, F);
+            else this.box(s * (w / 2 - r / 2), h / 2, (lo + hi) / 2, r, h, hi - lo, c, F);
+          }
+        }
+      }
+    }
+    const n = Math.round(m * (o.bands ?? Math.max(2, h / 1.1)));
+    const e = 0.04 + 0.09 * m;
+    for (let k = 0; k < n; k++) this.box(0, (h * (k + 0.5)) / n, 0, w + 2 * e, 0.1, d + 2 * e, c, F);
+  }
+}
+
+const T = {
+  // אנדו: קופסה, קיר אלכסוני, וצלב אור בחזית הקצה.
+  ando(b) {
+    const { v, l } = b.d;
+    const W = 6, D = 13, H = 5 + 2.5 * v;
+    const n = 1 + Math.round((1 - v) * 3), gap = 0.25 + 0.9 * (1 - v), seg = (D - (n - 1) * gap) / n;
+    for (let i = 0; i < n; i++) b.block({ z: -D / 2 + seg / 2 + i * (seg + gap), w: W, h: H, d: seg, floors: 1 });
+    const t = 0.45, g = 0.18 + 0.7 * l, hy = 0.62 * H, z = D / 2 + t / 2;
+    b.box(0, H / 2, D / 2 + 0.04, W - 0.3, H - 0.3, 0.08, 'glow');
+    for (const s of [-1, 1]) {
+      const sx = W / 2 - g / 2;
+      b.box(s * (g / 2 + sx / 2), (hy - g / 2) / 2, z, sx, hy - g / 2, t);
+      b.box(s * (g / 2 + sx / 2), (hy + g / 2 + H) / 2, z, sx, H - hy - g / 2, t);
+    }
+    b.box(0, H * 0.4, 0, 0.35 + 0.3 * v, H * 0.8, 15, 'mat', frame(-W / 2 - 0.6, 0, 1.5, 0.26));
+  },
+  // קורבוזיה: קופסה על עמודים, חלון סרט, וגג פעיל.
+  pilotis(b, tlv) {
+    const { v } = b.d;
+    const W = 10, D = tlv ? 7 : 10, H = tlv ? 8.4 : 3.6, y0 = 2.6 + (1 - v) * 0.8;
+    const nx = 4, nz = tlv ? 3 : 4, cs = 0.25 + 0.35 * v;
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++)
+        b.box(-W / 2 + 0.6 + (i * (W - 1.2)) / (nx - 1), y0 / 2, -D / 2 + 0.6 + (j * (D - 1.2)) / (nz - 1), cs, y0, cs);
+    b.block({ x: -W * 0.08, w: W * (0.25 + 0.5 * v), h: y0, d: D * (0.3 + 0.4 * v), floors: 1 });
+    b.block({ y: y0, w: W, h: H, d: D, floors: tlv ? 3 : 1, bays: 5 });
+    const top = y0 + H;
+    if (!tlv) {
+      b.box(1.5, top + 1.1, -2, 5, 2.2, 0.3);
+      b.box(-2.2, top + 1.1, 1, 0.3, 2.2, 4);
+      b.block({ x: 2.4, y: top, z: 2.2, w: 3, h: 2.4, d: 3, floors: 1, bands: 0 });
+    } else {
+      for (let f = 0; f < 3; f++) {
+        const y = y0 + (f * H) / 3;
+        b.box(-W / 4, y + 0.1, D / 2 + 0.7, W / 2, 0.2, 1.4);
+        b.box(-W / 4, y + 0.6, D / 2 + 1.34, W / 2, 0.9, 0.12);
+      }
+      b.block({ x: W / 2 - 1.3, z: D / 2 + 0.3, w: 2.6, h: top + 1.5, d: 2.6, win: false });
+      b.box(W / 2 - 1.3, (top + 1.5) / 2 + 0.6, D / 2 + 1.62, 0.3 + 0.5 * b.d.l, top - 0.6, 0.06, 'glow');
+    }
+  },
+  tlv: (b) => T.pilotis(b, true),
+  // מיס: במה, גג צף על עמודים דקים, וקירות חופשיים.
+  pavilion(b) {
+    const { v, a, l } = b.d;
+    b.box(0, 0.4, 0, 17, 0.8, 10);
+    const t = 0.25 + 0.5 * v, cs = 0.14 + 0.2 * v;
+    b.box(1, 0.8 + 3.4 + t / 2, 0, 10 + 3 * l, t, 6.8 + 2.4 * l); // האור מעמיק את הצל של הגג
+    for (const x of [-3.5, -0.5, 2.5, 5.5]) for (const z of [-2.6, 2.6]) b.box(x, 0.8 + 1.7, z, cs, 3.4, cs);
+    const walls = [[2, -0.6, 7, 0], [-5.5, 2.2, 6, 0], [6.6, 0.5, 5, Math.PI / 2], [-2.5, -3.4, 8, 0], [0, 2.9, 5, 0], [-7.4, -1, 4, Math.PI / 2]];
+    const n = 2 + Math.round((1 - a) * 4), th = 0.22 + 0.4 * v;
+    walls.slice(0, n).forEach(([x, z, len, rot]) => b.block({ x, y: 0.8, z, w: len, h: 3.4, d: th, rot, win: false }));
+    if (a > 0.3) b.box(1.5, 0.8 + 1.7, 1, 5.5, 3.36, 3.4, 'glass');
+    b.box(-5.6, 0.83, -2.4, 4, 0.06, 3.4, 'glass');
+  },
+  // רייט: ליבת אבן, ומגשים שלוחים בכיוונים מתחלפים.
+  terraces(b) {
+    const { v } = b.d;
+    const cw = 3 + 1.5 * v, t = 0.3 + 0.5 * v, ph = 0.5 + 0.7 * v;
+    b.block({ x: -1, z: -1, w: cw, h: 10.5, d: cw, win: false });
+    for (let i = 0; i < 3; i++) {
+      const y = 2.5 + i * 2.7, dir = i % 2, L = 10.5 - i * 1.3, Wd = 5.6;
+      const cx = dir ? 0 : 2.3, cz = dir ? 2.3 : 0, sx = dir ? Wd : L, sz = dir ? L : Wd;
+      b.block({ x: cx * 0.35, y: y - 2.5, z: cz * 0.35, w: sx * 0.55, h: 2.5, d: sz * 0.55, floors: 1, bands: 0 });
+      b.box(cx, y, cz, sx, t, sz);
+      for (const s of [-1, 1]) {
+        b.box(cx + (s * (sx - 0.2)) / 2, y + t / 2 + ph / 2, cz, 0.2, ph, sz);
+        b.box(cx, y + t / 2 + ph / 2, cz + (s * (sz - 0.2)) / 2, sx, ph, 0.2);
+      }
+    }
+  },
+  // קאהן: גוש מרכזי, מגדלי פינה, ופתח ענק אחד בכל חזית.
+  kahn(b) {
+    const { v } = b.d;
+    const h = 7 + 3 * v, gap = (1 - v) * 1.6, o = 4 + 1.6 + gap;
+    b.block({ w: 8, h, d: 8, floors: 1, bays: 1 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.block({ x: sx * o, z: sz * o, w: 3.2, h: h + 1.5, d: 3.2, floors: 1, bays: 1 });
+    for (const [x, z, w, d] of [[o + 0.4, 0, 2.4, 4], [-o - 0.4, 0, 2.4, 4], [0, o + 0.4, 4, 2.4], [0, -o - 0.4, 4, 2.4]])
+      b.block({ x, z, w, h: h * 0.7, d, floors: 1, bays: 1 });
+  },
+  // ברוטליזם: קומות שמתרחבות כלפי מעלה, ושני מגדלי שירות.
+  brut(b) {
+    const { v } = b.d;
+    for (let i = 0; i < 3; i++) b.block({ y: i * 3, w: 7 + i * 1.7, h: 3, d: 6 + i * 1.3, floors: 1 });
+    const gap = (1 - v) * 1.5, tw = 1.8 + 1.4 * v;
+    for (const s of [-1, 1]) b.block({ x: s * (5.2 + tw / 2 + gap), z: s * 1.5, w: tw, h: 11.5, d: tw, win: false });
+  },
+  // חדיד: מפלסים שמסתובבים ומשנים רוחב, בלי חזית אחת.
+  twist(b) {
+    const n = 7, fh = 1.5;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), k = i % 2 ? 0.45 + 0.55 * b.d.v : 1; // נפח נמוך: מפלסים לסירוגין מצטמקים
+      b.block({
+        x: 2.4 * Math.sin(t * 2.6), y: i * fh, rot: t * 1.5,
+        w: 11 * (0.55 + 0.45 * Math.cos(t * 2.3)) * k, h: fh, d: 6 * (0.72 + 0.28 * Math.sin(t * 3.1)) * k,
+        floors: 1, bands: 1,
+      });
+    }
+  },
+  // גרי: גופים מוטים שמתפזרים ככל שהנפח יורד.
+  shards(b) {
+    const { v } = b.d, R = rand(7);
+    const spread = 1.4 + 3.6 * (1 - v), tilt = 0.05 + 0.32 * (1 - v);
+    for (let i = 0; i < 7; i++) {
+      const ang = (i / 7) * Math.PI * 2 + R();
+      const rr = i === 0 ? 0 : spread * (0.6 + 0.6 * R());
+      b.block({
+        x: Math.cos(ang) * rr, y: -0.4, z: Math.sin(ang) * rr, rot: R() * 3, tilt: (R() - 0.5) * 2 * tilt,
+        w: 3 + 3 * R(), h: 4.5 + 5 * R(), d: 2.6 + 2.4 * R(), floors: 2,
+      });
+    }
+  },
+  // זומתור: מונוליט שסדקים צרים מחלקים, על מצע של אור.
+  strata(b) {
+    const { v, a, l } = b.d, R = rand(3);
+    const W = 12, D = 9, nx = 2 + Math.round((1 - v) * 3), nz = 2 + Math.round((1 - v) * 2);
+    const gap = 0.12 + 0.4 * a + 0.35 * l;
+    b.box(0, 0.06, 0, W - 0.2, 0.12, D - 0.2, 'glow');
+    const bw = (W - (nx - 1) * gap) / nx, bd = (D - (nz - 1) * gap) / nz;
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++)
+        b.block({ x: -W / 2 + bw / 2 + i * (bw + gap), z: -D / 2 + bd / 2 + j * (bd + gap), w: bw, h: 4.6 + R(), d: bd, win: false, bands: 9 });
+  },
+  // SANAA: קופסאות מוערמות, וההסטה גדלה ככל שהנפח יורד.
+  stack(b) {
+    const { v } = b.d, R = rand(11);
+    let y = 0;
+    for (let i = 0; i < 6; i++) {
+      const h = 2.2 + 1.2 * R(), s = 0.2 + (1 - v) * 1.7;
+      b.block({ x: (R() - 0.5) * 2 * s, y, z: (R() - 0.5) * 2 * s, w: 5.2 + 2.2 * R(), h, d: 5 + 2 * R(), floors: 1, bands: 2 });
+      y += h;
+    }
+  },
+  // באראגן: קירות צבע, מגדל, ושוקת מים.
+  planes(b) {
+    const { v, a } = b.d, th = 0.3 + 0.8 * v, slot = a * 1.4;
+    const wall = (x, z, len, rot, h, c) => {
+      const lo = h * 0.55 - slot / 2;
+      b.block({ x, z, w: len, h: lo, d: th, rot, win: false, c });
+      b.block({ x, y: lo + slot, z, w: len, h: h - lo - slot, d: th, rot, win: false, c });
+      if (slot > 0.1) b.box(0, lo + slot / 2, 0, len - 0.2, slot, 0.08, 'glow', frame(x, 0, z, rot));
+    };
+    wall(0, -3, 13, 0, 6.5, 'c1');
+    wall(-5, 1, 8, Math.PI / 2, 4.5, 'c2');
+    wall(3.5, 2.5, 6, 0, 3.2, 'mat');
+    b.block({ x: 4.5, z: -0.6, w: 3.4, h: 8.5, d: 3.4, floors: 2, bays: 1, c: 'c1' });
+    b.box(-1, 0.25, 0.6, 6, 0.5, 1.6);
+    b.box(-1, 0.52, 0.6, 5.6, 0.06, 1.2, 'glass');
+  },
+  // גותיקה: אולם, אגפים, תומכות, חוצה ושני מגדלים.
+  nave(b) {
+    const { v } = b.d, L = 16, nw = 4.6, nh = 8 + 2 * v;
+    b.block({ w: nw, h: nh, d: L, floors: 1 });
+    for (let k = 0; k < 3; k++) b.box(0, nh + 0.35 + k * 0.7, 0, nw * (1 - (k + 0.5) * 0.3), 0.7, L);
+    for (const s of [-1, 1]) {
+      b.block({ x: s * (nw / 2 + 1.2), w: 2.4, h: nh * 0.45, d: L, floors: 1, bands: 2 });
+      for (let i = 0; i < 8; i++) b.box(s * (nw / 2 + 2.4 + 0.7), nh * 0.36, -L / 2 + 1 + (i * (L - 2)) / 7, 1.4, nh * 0.72, 0.35 + 0.4 * v);
+      b.block({ x: s * 2.7, z: L / 2 + 1.3, w: 3, h: nh + 5, d: 3, floors: 3, bays: 1 });
+      for (let k = 0; k < 4; k++) b.box(s * 2.7, nh + 5 + 0.6 + k * 1.2, L / 2 + 1.3, 2.4 - k * 0.6, 1.2, 2.4 - k * 0.6);
+    }
+    b.block({ z: -2, w: 14, h: nh, d: nw, floors: 1 });
+    b.box(0, nh * 0.66, L / 2 + 0.05, 2.2, 2.2, 0.1, 'glow');
+  },
+};
+
+export const TYPES = Object.keys(T);
+
+// dna: ארבעה ערכים 0 עד 100, בסדר נפח, פתח, אור, חומריות.
+export function buildParts(type, dna) {
+  const [v, a, l, m] = dna.map((x) => Math.min(1, Math.max(0, x / 100)));
+  const b = new Builder({ v, a, l, m });
+  (T[type] || T.ando)(b);
+  return b.parts;
+}
+
+const mix = (c1, c2, t) => new THREE.Color(c1).lerp(new THREE.Color(c2), t);
+
+// גיאומטריה אחת, עם בסיס שמחבר את כל החלקים לגוף אחד להדפסה.
+export function buildGeometry(type, dna, matColor = '#b0b0b0') {
+  const parts = buildParts(type, dna);
+  const m = dna[3] / 100;
+  const palette = {
+    mat: mix('#f4f3ef', matColor, 0.25 + 0.75 * m),
+    c1: mix('#f4f3ef', '#e2849a', 0.4 + 0.6 * m),
+    c2: mix('#f4f3ef', '#d98a3a', 0.4 + 0.6 * m),
+    glass: new THREE.Color('#27313c'),
+    glow: new THREE.Color('#ffd76a'),
+    base: new THREE.Color('#e4e2dc'),
+  };
+  const geos = parts.map((p) => {
+    const g = new THREE.BoxGeometry(...p.s);
+    g.applyMatrix4(p.m);
+    paint(g, palette[p.c] || palette.mat);
+    return g;
+  });
+  const tmp = mergeGeometries(geos);
+  tmp.computeBoundingBox();
+  const bb = tmp.boundingBox;
+  tmp.dispose();
+  const pad = 0.8, bt = 0.35;
+  const low = Math.min(bb.min.y, 0) - bt; // גופים מוטים שוקעים בבסיס, לא מתחתיו
+  const base = new THREE.BoxGeometry(bb.max.x - bb.min.x + 2 * pad, 0.02 - low, bb.max.z - bb.min.z + 2 * pad);
+  base.translate((bb.max.x + bb.min.x) / 2, (0.02 + low) / 2, (bb.max.z + bb.min.z) / 2);
+  paint(base, palette.base);
+  const geo = mergeGeometries([...geos, base]);
+  geos.forEach((g) => g.dispose());
+  // ממרכזים במישור, ומעמידים את תחתית הבסיס על אפס.
+  geo.translate(-(bb.max.x + bb.min.x) / 2, -low, -(bb.max.z + bb.min.z) / 2);
+  geo.computeBoundingBox();
+  return { geo, count: parts.length };
+}
+
+function paint(g, color) {
+  const n = g.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) color.toArray(arr, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+}
+
+// STL בינארי, במילימטרים, עם ציר Z כלפי מעלה. sizeMm: הצלע הארוכה של הבסיס.
+export function toSTL(geo, sizeMm = 100) {
+  const pos = geo.attributes.position, idx = geo.index;
+  const bb = geo.boundingBox;
+  const k = sizeMm / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+  const tri = idx ? idx.count / 3 : pos.count / 3;
+  const buf = new ArrayBuffer(84 + tri * 50);
+  const dv = new DataView(buf);
+  dv.setUint32(80, tri, true);
+  const P = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const nrm = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  let o = 84;
+  for (let t = 0; t < tri; t++) {
+    for (let j = 0; j < 3; j++) {
+      const i = idx ? idx.getX(t * 3 + j) : t * 3 + j;
+      P[j].set(pos.getX(i) * k, -pos.getZ(i) * k, pos.getY(i) * k);
+    }
+    nrm.crossVectors(e1.subVectors(P[1], P[0]), e2.subVectors(P[2], P[0])).normalize();
+    for (const vec of [nrm, ...P]) {
+      dv.setFloat32(o, vec.x, true); dv.setFloat32(o + 4, vec.y, true); dv.setFloat32(o + 8, vec.z, true);
+      o += 12;
+    }
+    o += 2;
+  }
+  const size = [(bb.max.x - bb.min.x) * k, (bb.max.z - bb.min.z) * k, (bb.max.y - bb.min.y) * k].map((x) => Math.round(x));
+  return { buffer: buf, triangles: tri, size };
+}

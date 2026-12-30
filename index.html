@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ארכי־גנום: ארבעה מכוונים, מודל אחד להדפסה</title>
+  <meta name="description" content="בוחרים אדריכל, מכוונים נפח, פתח, אור וחומריות, ומורידים מודל תלת־ממדי להדפסה." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="./" title="חזרה להתחלה">ארכי־גנום</a>
+    <p class="promise">בוחרים <b>אדריכל</b>. מסובבים <b>ארבעה מכוונים</b>. מדפיסים את <b>הגנום</b>.</p>
+    <button class="btn ghost" id="howBtn" type="button">איך זה עובד</button>
+  </header>
+
+  <main class="lab">
+    <aside class="library" aria-label="ספריית אדריכלים וסגנונות">
+      <h2>ספרייה</h2>
+      <div id="list" class="list"></div>
+      <label class="upload">
+        <input type="file" id="file" accept="image/*" hidden />
+        <span class="btn wide">גנום מתמונה שלך</span>
+      </label>
+      <p class="hint" id="uploadMsg">מעלים צילום של בניין, והבינה מכוונת את ארבעת המכוונים.</p>
+    </aside>
+
+    <section class="stage">
+      <div class="title">
+        <div>
+          <p class="kind" id="kind"></p>
+          <h1 id="name"></h1>
+          <p class="work" id="work"></p>
+        </div>
+        <p class="thesis"><mark id="thesis"></mark></p>
+      </div>
+      <div class="view" id="view"><canvas id="canvas"></canvas></div>
+      <p class="status" id="status"></p>
+    </section>
+
+    <aside class="panel" aria-label="מכוונים וייצוא">
+      <div class="panelHead">
+        <h2>הגנום</h2>
+        <svg id="radar" viewBox="-60 -60 120 120" width="64" height="64" aria-hidden="true"></svg>
+      </div>
+      <div id="dials"></div>
+      <div class="row">
+        <button class="btn ghost" id="reset" type="button">חזרה למקור</button>
+        <button class="btn ghost" id="share" type="button">העתקת קישור</button>
+      </div>
+
+      <h2 class="mt">הדפסה בתלת־ממד</h2>
+      <div class="sizes" id="sizes" role="radiogroup" aria-label="גודל המודל">
+        <button type="button" data-mm="60">60 מ"מ</button>
+        <button type="button" data-mm="100" class="on">100 מ"מ</button>
+        <button type="button" data-mm="150">150 מ"מ</button>
+      </div>
+      <button class="btn primary wide" id="stlMine" type="button">הורדת קובץ: עם השינויים שלי</button>
+      <button class="btn wide" id="stlOrig" type="button">הורדת קובץ: המקור</button>
+      <p class="hint" id="printInfo"></p>
+    </aside>
+  </main>
+
+  <dialog id="how">
+    <h2>מה האפליקציה עושה</h2>
+    <p><b>החזון:</b> שפה של אדריכל היא לא תמונה. היא <mark>צירוף של החלטות</mark> שאפשר לכוון, להשוות ולהחזיק ביד.</p>
+    <p><b>המטרה:</b> להפוך אדריכל או סגנון ל<b>מודל תלת־ממדי</b> של הטיפולוגיה שלו, לשנות אותו, ולהדפיס.</p>
+    <ol>
+      <li><b>בוחרים</b> אדריכל או סגנון. המודל נבנה מהטיפולוגיה שלו.</li>
+      <li><b>מכוונים</b> ארבעה פרמטרים. כל תזוזה משנה את הגיאומטריה מיד.</li>
+      <li><b>משווים</b>: הקו האפור במכוון הוא המקור. האפליקציה אומרת לאיזה אדריכל התקרבת.</li>
+      <li><b>מדפיסים</b>: קובץ STL של המקור, או של הגרסה שלך.</li>
+    </ol>
+    <div id="howDials"></div>
+    <p class="hint">עובדה: שם, בניין, מקום ושנה. פרשנות: ערכי הגנום, המשפט המסכם והמודל עצמו. המודל הוא הפשטה של טיפולוגיה, לא העתק של בניין.</p>
+    <form method="dialog"><button class="btn primary">הבנתי</button></form>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
