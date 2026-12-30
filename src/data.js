@@ -83,7 +83,7 @@ export const LIBRARY = [
         file: '', wiki: 'Robie_House', story: 'קווים אופקיים ארוכים, וגג שנשלח הרחק מעבר לקירות.' },
       { key: 'fallingwater', titleEn: "Fallingwater", type: 'fallingwater', title: 'בית המפל', place: 'מיל ראן, פנסילבניה, ארצות הברית', year: 1937, dna: [35, 60, 65, 85], measured: true, source: 'שרטוטי מדידה, סקר הבניינים ההיסטוריים PA-5346, ספריית הקונגרס',
         file: 'Fallingwater3.jpg', wiki: 'Fallingwater', story: 'ליבת אבן כבדה, ומרפסות שנשלחות מעל המפל.' },
-      { key: 'guggenheim', titleEn: "Guggenheim Museum", type: 'guggenheim', title: 'מוזיאון גוגנהיים', place: 'ניו יורק, ארצות הברית', year: 1959, dna: [85, 25, 80, 25], measured: false,
+      { key: 'guggenheim', titleEn: "Guggenheim Museum", type: 'guggenheim', title: 'מוזיאון גוגנהיים', place: 'ניו יורק, ארצות הברית', year: 1959, dna: [85, 25, 80, 25], measured: true, source: 'תוכנית הקרקע המקורית של רייט; הגבהים ממקורות משניים',
         file: '', wiki: 'Solomon_R._Guggenheim_Museum', story: 'רמפה אחת רצופה, שמתרחבת כלפי מעלה סביב חלל של אור.' },
     ],
   },
