@@ -7,13 +7,14 @@ import { Builder as Kit } from './kit.js';
 import * as ANDO from './ando.js';
 import { savoye } from './savoye.js';
 import { guggenheim } from './guggenheim.js';
+import { barcelona } from './barcelona.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -117,19 +118,6 @@ const T = {
     }
   },
   tlv: (b) => T.pilotis(b, true),
-  // מיס: במה, גג צף על עמודים דקים, וקירות חופשיים.
-  pavilion(b) {
-    const { v, a, l } = b.d;
-    b.box(0, 0.4, 0, 17, 0.8, 10);
-    const t = 0.25 + 0.5 * v, cs = 0.14 + 0.2 * v;
-    b.box(1, 0.8 + 3.4 + t / 2, 0, 10 + 3 * l, t, 6.8 + 2.4 * l); // האור מעמיק את הצל של הגג
-    for (const x of [-3.5, -0.5, 2.5, 5.5]) for (const z of [-2.6, 2.6]) b.box(x, 0.8 + 1.7, z, cs, 3.4, cs);
-    const walls = [[2, -0.6, 7, 0], [-5.5, 2.2, 6, 0], [6.6, 0.5, 5, Math.PI / 2], [-2.5, -3.4, 8, 0], [0, 2.9, 5, 0], [-7.4, -1, 4, Math.PI / 2]];
-    const n = 2 + Math.round((1 - a) * 4), th = 0.22 + 0.4 * v;
-    walls.slice(0, n).forEach(([x, z, len, rot]) => b.block({ x, y: 0.8, z, w: len, h: 3.4, d: th, rot, win: false }));
-    if (a > 0.3) b.box(1.5, 0.8 + 1.7, 1, 5.5, 3.36, 3.4, 'glass');
-    b.box(-5.6, 0.83, -2.4, 4, 0.06, 3.4, 'glass');
-  },
   // רייט: ליבת אבן, ומגשים שלוחים בכיוונים מתחלפים.
   terraces(b) {
     const { v } = b.d;
@@ -244,7 +232,7 @@ export const TYPES = [...new Set([...Object.keys(T), ...Object.keys(REAL)])];
 
 // קנה מידה: מיחידות התכנון למטרים, [רוחב, גובה, עומק], כך שהמודל במידות פרויקט העוגן.
 const SCALE = {
-  ando: [1, 1, 1], pilotis: [2, 1, 2], tlv: [2.4, 1.15, 2.4], pavilion: [3.1, 1, 1.7],
+  ando: [1, 1, 1], pilotis: [2, 1, 2], tlv: [2.4, 1.15, 2.4],
   terraces: [2.1, 0.95, 1.5], kahn: [6.5, 4.1, 6.5], brut: [5, 4, 5], twist: [10, 7, 10],
   shards: [9, 5.3, 9], strata: [4.8, 1, 3.8], stack: [3.1, 3.15, 4.8], planes: [0.77, 1.1, 2.4],
   nave: [4.4, 4.2, 6.85],

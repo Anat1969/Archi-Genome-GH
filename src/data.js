@@ -64,8 +64,9 @@ export const LIBRARY = [
     dna: [20, 90, 60, 80], color: '#cdb891',
     thesis: 'כמעט בלי מסה: מישורים, חומר ומרחב זורם.',
     projects: [
-      { key: 'barcelona', titleEn: "Barcelona Pavilion", type: 'pavilion', title: 'ביתן ברצלונה', place: 'ברצלונה, ספרד', year: 1929, dna: [20, 90, 60, 80], measured: false,
-        file: 'The Barcelona Pavilion, Barcelona, 2010.jpg', wiki: 'Barcelona_Pavilion', story: 'גג צף על עמודים דקים, וקירות חופשיים של שיש שלא נושאים דבר.' },
+      { key: 'barcelona', titleEn: "Barcelona Pavilion", type: 'pavilion', title: 'ביתן ברצלונה', place: 'ברצלונה, ספרד', year: 1929, dna: [20, 90, 60, 80], measured: true,
+        source: 'התוכנית המקורית של מיס, בכיול לפי רשת האריחים; הגבהים ממקורות משניים',
+        file: 'The Barcelona Pavilion, Barcelona, 2010.jpg', wiki: 'Barcelona_Pavilion', story: 'שמונה עמודי צלב נושאים גג דק, וקירות חופשיים של שיש ואוניקס לא נושאים דבר.' },
       { key: 'farnsworth', titleEn: "Farnsworth House", type: 'farnsworth', title: "בית פרנסוורת'", place: 'פלאנו, אילינוי, ארצות הברית', year: 1951, dna: [15, 95, 70, 40], measured: true,
         source: 'שרטוטי מדידה, סקר הבניינים ההיסטוריים IL-1105, ספריית הקונגרס',
         file: '', wiki: 'Farnsworth_House', story: 'שני מישורים וגג, שמרחפים מעל האחו בין שמונה עמודים. חדר אחד של זכוכית.' },
