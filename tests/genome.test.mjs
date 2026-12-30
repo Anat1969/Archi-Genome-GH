@@ -39,7 +39,8 @@ const near = (val, want, tol, msg) => assert.ok(Math.abs(val - want) <= tol, `${
 near(dims('ando')[2], 5.9, 0.4, 'כנסיית האור גובה'); near(dims('ando')[1], 17.7, 3, 'כנסיית האור אורך');
 near(dims('gothic')[1], 130, 15, 'שארטר אורך'); near(dims('gothic')[2], 105, 10, 'שארטר גובה מגדל');
 near(dims('sanaa')[2], 53, 6, 'המוזיאון החדש גובה');
-near(dims('corbu')[0], 21.5, 2, 'סבואה רוחב'); near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
+near(dims('corbu')[0], 21.5, 2, 'סבואה רוחב');
+{ const c = (t) => buildGeometry(t, [55, 50, 50, 50], '#aaa').dims; near(c('lelac')[0], 16, 0.8, 'לה לאק אורך'); near(c('lelac')[1], 4, 0.5, 'לה לאק רוחב'); near(c('cabanon')[0], 3.66, 0.9, 'הקבנון'); } near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
 // כלל אחד לכולם: כל מודל ממלא את משטח המדפסת, ונכנס אליו.
 const { ENTRIES } = await import('../src/data.js');
 const { prepare } = await import('../src/scale.js');
@@ -51,6 +52,8 @@ for (const e of prepare()) {
   const fill = Math.max(Math.min(b[0], b[1]) / BED[0], Math.max(b[0], b[1]) / BED[1], b[2] / BED[2]);
   assert.ok(fill > 0.96, `${e.uid}: לא מנצל את המשטח, ${b}`);
   for (const x of pl.plates) assert.ok(Math.abs(x.geo.boundingBox.min.y) < 1e-6, `${e.uid}: הלוח לא על המשטח`);
+  assert.equal(pl.plates.length, 1, `${e.uid}: כל החלקים צריכים להיות בקובץ אחד`);
+  assert.ok(pl.person > 0, `${e.uid}: חסר אדם לקנה מידה`);
   assert.ok(e.en && e.titleEn, `${e.uid}: חסר שם באנגלית`);
 }
 for (const it of ALL.filter((x) => x.key)) assert.ok(buildGeometry(it.type, it.dna, '#aaa', 5).geo.boundingBox.min.x < buildGeometry(it.type, it.dna, '#aaa').geo.boundingBox.min.x - 1, `${it.id}: הגג לא זז הצידה`);

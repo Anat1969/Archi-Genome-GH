@@ -35,7 +35,15 @@ export class Builder {
   add(g, c = 'mat', F = ID) {
     g = clean(g);
     g.applyMatrix4(F);
-    this.parts.push({ g, c, part: this.cur });
+    this.parts.push({ g, c, part: this.cur, up: this.cur === 'roof' && !!this.roofUp });
+  }
+  // עץ: גזע, וצמרת שמתרחבת ואז מתחדדת. הצורה מודפסת בלי תמיכות.
+  tree(x, z, h = 5, y0 = 0) {
+    const r = h * 0.24;
+    this.cyl(x, y0, z, h * 0.04 + 0.08, h * 0.42, 'trunk', { seg: 8, top: h * 0.03 + 0.06 });
+    this.cyl(x, y0 + h * 0.3, z, r * 0.3, h * 0.25, 'green', { seg: 9, top: r });
+    this.cyl(x, y0 + h * 0.55, z, r, h * 0.3, 'green', { seg: 9, top: r * 0.72 });
+    this.cyl(x + r * 0.15, y0 + h * 0.85, z - r * 0.1, r * 0.72, h * 0.15, 'green', { seg: 9, top: r * 0.2 });
   }
   box(cx, cy, cz, sx, sy, sz, c, F) {
     if (sx < 0.01 || sy < 0.01 || sz < 0.01) return;

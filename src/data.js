@@ -41,12 +41,20 @@ export const LIBRARY = [
     ],
   },
   {
-    id: 'corbu', en: "Le Corbusier", titleEn: "Villa Savoye", measured: true, file: '', wiki: 'Villa_Savoye',
-    also: "וילה שטיין, גארש, 1927; יחידת המגורים, מרסיי, 1952", kind: 'אדריכל', name: 'לה קורבוזיה', type: 'pilotis',
+    id: 'corbu', en: "Le Corbusier", titleEn: "Villa Savoye", measured: false, file: '', wiki: 'Villa_Savoye',
+    also: "וילה לה לאק, קורסו, 1923; הקבנון, רוקברין-קאפ-מרטן, 1951", kind: 'אדריכל', name: 'לה קורבוזיה', type: 'savoye',
     typology: 'קופסה על עמודים',
     work: 'וילה סבואה, פואסי, 1931',
     dna: [55, 60, 70, 30], color: '#ecebe6',
     thesis: 'הבית מתנתק מהקרקע והחזית משתחררת.',
+    projects: [
+      { key: 'lelac', titleEn: "Villa Le Lac", type: 'lelac', title: 'וילה לה לאק', place: 'קורסו, שווייץ', year: 1923, dna: [80, 55, 50, 35], measured: true,
+        file: '', wiki: 'Villa_Le_Lac', story: 'בית של 4 על 16 מטר, שכולו חלון אחד אל האגם.' },
+      { key: 'savoye', titleEn: "Villa Savoye", type: 'savoye', title: 'וילה סבואה', place: 'פואסי, צרפת', year: 1931, dna: [55, 60, 70, 30], measured: false,
+        file: '', wiki: 'Villa_Savoye', story: 'הבית מתנתק מהקרקע, והטיול בו עולה ברמפה עד הגג.' },
+      { key: 'cabanon', titleEn: "Le Cabanon", type: 'cabanon', title: 'הקבנון', place: 'רוקברין-קאפ-מרטן, צרפת', year: 1951, dna: [90, 20, 40, 90], measured: true,
+        file: '', wiki: 'Cabanon_de_vacances', story: 'חדר אחד של 3.66 על 3.66 מטר: כל מה שאדם צריך, לפי מידות הגוף.' },
+    ],
   },
   {
     id: 'mies', en: "Mies van der Rohe", titleEn: "Barcelona Pavilion", file: 'The Barcelona Pavilion, Barcelona, 2010.jpg', wiki: 'Barcelona_Pavilion',
@@ -166,7 +174,9 @@ export const ENTRIES = LIBRARY.flatMap((it) =>
 // השוואות מוצעות. הטקסט הוא פרשנות, לא עובדה.
 export const PAIRS = [
   { a: 'ando:light', b: 'kahn', story: 'שניהם בונים בבטון ומביימים אור. אנדו חותך חריץ בקיר; קאהן בונה לאור חדר משלו.' },
-  { a: 'corbu', b: 'telaviv', story: 'אותה שפה, אקלים אחר: העמודים והחזית החופשית נשארים, והחלון מצטמצם מפני השמש.' },
+  { a: 'corbu:savoye', b: 'telaviv', story: 'אותה שפה, אקלים אחר: העמודים והחזית החופשית נשארים, והחלון מצטמצם מפני השמש.' },
   { a: 'mies', b: 'zumthor', story: 'שני קצוות של אותה שאלה: מיס מפרק את הקיר עד שנשאר גג צף; זומתור מעבה אותו עד שהבניין הוא סלע.' },
+  { a: 'corbu:lelac', b: 'corbu:cabanon', story: 'אותו אדריכל, שלושים שנה: שני בתים זעירים. הראשון נפתח בחלון סרט, השני מצטמצם לחדר אחד של עץ.' },
+  { a: 'ando:azuma', b: 'corbu:lelac', story: 'שני בתים צרים וארוכים. קורבוזיה פותח את כל החזית אל הנוף; אנדו סוגר אותה ופותח את האמצע לשמיים.' },
   { a: 'ando:light', b: 'ando:azuma', story: 'אותו אדריכל, שתי תשובות: בבית האור נכנס מהחצר, בכנסייה מהקיר. הבטון והסגירוּת לא משתנים.' },
 ];
