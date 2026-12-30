@@ -50,9 +50,9 @@ export const LIBRARY = [
     projects: [
       { key: 'lelac', titleEn: "Villa Le Lac", type: 'lelac', title: 'וילה לה לאק', place: 'קורסו, שווייץ', year: 1923, dna: [80, 55, 50, 35], measured: true, source: 'התוכניות המקוריות מ-1924, ארכיון קרן לה קורבוזיה',
         file: '', wiki: 'Villa_Le_Lac', story: 'בית של 4 על 16.5 מטר, שכולו חלון אחד אל האגם.' },
-      { key: 'savoye', titleEn: "Villa Savoye", type: 'savoye', title: 'וילה סבואה', place: 'פואסי, צרפת', year: 1931, dna: [55, 60, 70, 30], measured: false,
+      { key: 'savoye', titleEn: "Villa Savoye", type: 'savoye', title: 'וילה סבואה', place: 'פואסי, צרפת', year: 1931, dna: [55, 60, 70, 30], measured: true, source: 'תוכניות, חתכים וחזית מקורית, בכיול לפי רשת העמודים',
         file: '', wiki: 'Villa_Savoye', story: 'הבית מתנתק מהקרקע, והטיול בו עולה ברמפה עד הגג.' },
-      { key: 'cabanon', titleEn: "Le Cabanon", type: 'cabanon', title: 'הקבנון', place: 'רוקברין-קאפ-מרטן, צרפת', year: 1951, dna: [90, 20, 40, 90], measured: true,
+      { key: 'cabanon', titleEn: "Le Cabanon", type: 'cabanon', title: 'הקבנון', place: 'רוקברין-קאפ-מרטן, צרפת', year: 1951, dna: [90, 20, 40, 90], measured: true, source: 'שרטוט משני, לא הגיליונות המקוריים',
         file: '', wiki: 'Cabanon_de_vacances', story: 'חדר אחד של 3.66 על 3.66 מטר: כל מה שאדם צריך, לפי מידות הגוף.' },
     ],
   },
