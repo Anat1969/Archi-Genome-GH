@@ -66,11 +66,19 @@ export const LIBRARY = [
   },
   {
     id: 'wright', en: "Frank Lloyd Wright", titleEn: "Fallingwater", file: 'Fallingwater3.jpg', wiki: 'Fallingwater',
-    also: "בית רובי, שיקגו, 1910; טאליאסין ווסט, אריזונה, 1937", kind: 'אדריכל', name: 'פרנק לויד רייט', type: 'terraces',
+    also: "בית רובי, שיקגו, 1910; מוזיאון גוגנהיים, ניו יורק, 1959", kind: 'אדריכל', name: 'פרנק לויד רייט', type: 'fallingwater',
     typology: 'מרפסות שלוחות סביב ליבה',
     work: 'בית המפל, פנסילבניה, 1937',
     dna: [60, 55, 65, 85], color: '#c9b08a',
     thesis: 'ליבת אבן כבדה, ומגשים שנשלחים אל הנוף.',
+    projects: [
+      { key: 'robie', titleEn: "Robie House", type: 'robie', title: 'בית רובי', place: 'שיקגו, ארצות הברית', year: 1910, dna: [55, 65, 45, 85], measured: false,
+        file: '', wiki: 'Robie_House', story: 'קווים אופקיים ארוכים, וגג שנשלח הרחק מעבר לקירות.' },
+      { key: 'fallingwater', titleEn: "Fallingwater", type: 'fallingwater', title: 'בית המפל', place: 'מיל ראן, פנסילבניה, ארצות הברית', year: 1937, dna: [35, 60, 65, 85], measured: false,
+        file: 'Fallingwater3.jpg', wiki: 'Fallingwater', story: 'ליבת אבן כבדה, ומרפסות שנשלחות מעל המפל.' },
+      { key: 'guggenheim', titleEn: "Guggenheim Museum", type: 'guggenheim', title: 'מוזיאון גוגנהיים', place: 'ניו יורק, ארצות הברית', year: 1959, dna: [85, 25, 80, 25], measured: false,
+        file: '', wiki: 'Solomon_R._Guggenheim_Museum', story: 'רמפה אחת רצופה, שמתרחבת כלפי מעלה סביב חלל של אור.' },
+    ],
   },
   {
     id: 'kahn', en: "Louis Kahn", titleEn: "National Assembly Building, Dhaka", file: 'National Assembly of Bangladesh (10).jpg', wiki: 'Jatiya_Sangsad_Bhaban',
@@ -178,5 +186,6 @@ export const PAIRS = [
   { a: 'mies', b: 'zumthor', story: 'שני קצוות של אותה שאלה: מיס מפרק את הקיר עד שנשאר גג צף; זומתור מעבה אותו עד שהבניין הוא סלע.' },
   { a: 'corbu:lelac', b: 'corbu:cabanon', story: 'אותו אדריכל, שלושים שנה: שני בתים זעירים. הראשון נפתח בחלון סרט, השני מצטמצם לחדר אחד של עץ.' },
   { a: 'ando:azuma', b: 'corbu:lelac', story: 'שני בתים צרים וארוכים. קורבוזיה פותח את כל החזית אל הנוף; אנדו סוגר אותה ופותח את האמצע לשמיים.' },
+  { a: 'wright:fallingwater', b: 'corbu:savoye', story: 'שתי וילות מאותו עשור, שתי תשובות לקרקע: קורבוזיה מרים את הבית מעליה על עמודים; רייט נועץ אותו בסלע ושולח אותו מעל המים.' },
   { a: 'ando:light', b: 'ando:azuma', story: 'אותו אדריכל, שתי תשובות: בבית האור נכנס מהחצר, בכנסייה מהקיר. הבטון והסגירוּת לא משתנים.' },
 ];

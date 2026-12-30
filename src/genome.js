@@ -6,8 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Builder as Kit } from './kit.js';
 import * as ANDO from './ando.js';
 import * as CORBU from './corbu.js';
+import * as WRIGHT from './wright.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye: CORBU.savoye, lelac: CORBU.lelac, cabanon: CORBU.cabanon };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye: CORBU.savoye, lelac: CORBU.lelac, cabanon: CORBU.cabanon, fallingwater: WRIGHT.fallingwater, robie: WRIGHT.robie, guggenheim: WRIGHT.guggenheim };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
