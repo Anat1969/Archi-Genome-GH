@@ -8,14 +8,21 @@ export function light(b) {
   const W = 5.9, D = 17.7, H = 5.9 * (0.73 + 0.3 * v), t = 0.38, rt = 0.3, hw = H - rt;
   const bands = { n: Math.round(m * 6), e: 0.025, h: 0.05 };
   const n = 1 + Math.round((1 - v) * 3), gap = 0.3 + 0.9 * (1 - v), seg = (D - (n - 1) * gap) / n;
-  b.box(0, hw / 2, 0, W - 1.6 * t, hw - 0.1, D - 1.6 * t, 'glass'); // החלל החשוך
+  // הפנים: רצפה שיורדת במדרגות אל הצלב, ספסלים משני צדי המעבר, ושולחן המזבח
+  const ns = 6, sd = (D - 2 * t - 3) / ns;
+  for (let k = 0; k < ns; k++) {
+    const z0 = -D / 2 + t + k * sd, fy = 0.16 * (ns - k);
+    b.bx(-W / 2 + t, W / 2 - t, 0, fy, z0, z0 + sd, 'floor');
+    if (k > 0) for (const s of [-1, 1]) b.box(s * 1.45, fy + 0.25, z0 + sd / 2, 1.9, 0.5, 0.5, 'wood');
+  }
+  b.box(0, 0.45, D / 2 - t - 1.6, 1.4, 0.9, 0.6, 'wood');
   for (let i = 0; i < n; i++) {
     const z = -D / 2 + seg / 2 + i * (seg + gap);
     const slots = row(Math.max(0, Math.round((a * 6 - 1) * (seg / D))), seg * 0.8, { w: 0.25 + 0.6 * a, h: hw * 0.7, v: hw * 0.15 });
     b.wall({ x: W / 2 - t / 2, z, rot: PI / 2, len: seg, h: hw, t, holes: slots, bands });
     // בקיר המערבי: הפתח המזוגג שדרכו חודר הקיר האלכסוני
     b.wall({ x: -W / 2 + t / 2, z, rot: -PI / 2, len: seg, h: hw, t, holes: i === 0 ? [{ u: -seg / 2 + 3.2, w: 2.4, h: hw - 0.5, v: 0.1 }] : slots, bands });
-    b.box(0, hw + rt / 2, z, W, rt, seg);
+    b.lid(0, hw, z, W, rt, seg, t, 'mat');
   }
   b.wall({ z: -D / 2 + t / 2, rot: PI, len: W, h: hw, t, bands });
   // קיר הצלב: ארבעה רבעים, והחריץ ביניהם הוא האור
@@ -40,8 +47,13 @@ export function azuma(b) {
   for (const s of [-1, 1]) {
     const z = s * (court / 2 + room / 2 + gap);
     const facade = [{ w: 0.9 + 1.2 * a, h: 2.15 + a, v: 0.08 }]; // נישת הכניסה: הפתח היחיד לרחוב
+    // הפנים: רצפת הקומה השנייה, ומחיצה שמפרידה חדר מחדר שירות
+    b.box(0, fh, z, W - 2 * t, 0.16, room - 2 * t, 'floor');
+    b.box(0, 0.05, z, W - 2 * t, 0.1, room - 2 * t, 'floor');
+    b.box(0.3, fh + (H - 0.2 - fh) / 2, z - s * room * 0.18, W - 2 * t - 0.6, H - 0.4 - fh, 0.12, 'white');
+    b.box(-0.6, fh + 0.3, z + s * room * 0.15, 1.3, 0.45, 1.9, 'wood'); // מיטה
     b.room({
-      z, w: W, d: room, h: H - 0.2, t, bands, roof: 0.2,
+      z, w: W, d: room, h: H - 0.2, t, bands, roof: 0.2, core: false,
       holes: { f: s > 0 ? facade : [big(0), big(fh)], b: s > 0 ? [big(0), big(fh)] : row(Math.round(a * 3), W * 0.7, { w: 0.5, h: 1.2, v: fh + 1 }) },
     });
     // קירות הצד ממשיכים לאורך החצר: הבית סגור לשכנים ופתוח לשמיים
@@ -65,7 +77,13 @@ export function water(b) {
   b.bx(-26, -21, 0, Y, S / 2, S / 2 + 33, 'ground');
   // אולם התפילה: שלושה קירות, והרביעי נפתח כולו אל המים
   const open = Math.min(S - 0.9, (S - 0.9) * (0.25 + 1.1 * a));
-  b.room({ y: Y, w: S, d: S, h: H, t, bands, roof: 0.35, holes: { f: [{ w: open, h: H - 0.7, v: 0.1 }] } });
+  // הפנים: רצפה שיורדת במדרגות אל המים, ושורות ספסלים מול הצלב
+  for (let k = 0; k < 5; k++) {
+    const z0 = -S / 2 + t + (k * (S - 2 * t)) / 5, fy = Y + 0.18 * (4 - k);
+    b.bx(-S / 2 + t, S / 2 - t, Y, fy + 0.02, z0, z0 + (S - 2 * t) / 5, 'floor');
+    if (k < 4) for (const sx of [-1, 1]) for (const dz of [0.7, 1.9]) b.box(sx * 3.4, fy + 0.25, z0 + dz, 5, 0.45, 0.5, 'wood');
+  }
+  b.room({ y: Y, w: S, d: S, h: H, t, bands, roof: 0.35, core: false, holes: { f: [{ w: open, h: H - 0.7, v: 0.1 }] } });
   if (a > 0.3) { // מסגרת הפלדה של קיר הזכוכית, בצורת צלב
     b.box(0, Y + H / 2, S / 2 - t / 2, 0.12, H - 0.5, 0.1, 'metal');
     b.box(0, Y + H * 0.55, S / 2 - t / 2, open, 0.12, 0.1, 'metal');
@@ -76,8 +94,12 @@ export function water(b) {
   b.box(0, ch * 0.66, cz, ch * 0.5, 0.25, 0.25, 'metal');
   // הריבוע הקטן: כניסה מוגבהת, ומעליה קוביית זכוכית עם ארבעה צלבי בטון
   const cx = -off, czs = -S / 2 - off + 2.5, hb = H + 0.35;
-  b.room({ x: cx, y: Y, z: czs, w: s, d: s, h: hb, t, bands, roof: 0.3 });
+  b.room({ x: cx, y: Y, z: czs, w: s, d: s, h: hb, t, bands, roof: 0.3, core: false, holes: { r: [{ u: 0, w: 1.6, h: 2.4, v: 0.1 }] } });
+  // הפנים: מדרגות מעגליות שיורדות מקוביית הזכוכית אל האולם
+  b.arc(cx, czs, 3.2, 0.3, 5.2, 0.25, Y, hb - 0.4, 'white');
+  for (let k = 0; k < 12; k++) b.box(0, Y + hb - 0.6 - k * 0.5, 2.2, 0.9, 0.16, 1.6, 'floor', frame(cx, 0, czs, 0.5 + k * 0.42));
   const gh = 3.4 + 2.2 * l, gy = Y + hb + 0.3;
+  b.cur = 'roof';
   b.box(cx, gy + gh / 2, czs, s - 2.2, gh, s - 2.2, 'glass');
   b.box(cx, gy + gh + 0.1, czs, s - 2, 0.2, s - 2, 'metal');
   for (let k = 0; k < 4; k++) {
@@ -85,6 +107,7 @@ export function water(b) {
     b.box(0, gh * 0.5, s / 2 - 2.4, 0.5, gh * 0.92, 0.5, 'mat', F);
     b.box(0, gh * 0.62, s / 2 - 2.4, gh * 0.55, 0.5, 0.5, 'mat', F);
   }
+  b.cur = 'body';
   // הקיר בצורת L: מסתיר את המלון, ומוביל את ההולך סביב הבניין
   const wt = 0.3 + 0.25 * v, wh = H * 0.9;
   b.wall({ x: -S / 2 - 5.5, y: Y, z: 6, rot: -PI / 2, len: 46, h: wh, t: wt, bands });

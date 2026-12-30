@@ -30,11 +30,12 @@ export class Builder {
   constructor(d) {
     this.d = d;
     this.parts = [];
+    this.cur = 'body'; // החלק הנוכחי: גוף, גג או פנים. כך אפשר להרים גג ולהדפיס בנפרד.
   }
   add(g, c = 'mat', F = ID) {
     g = clean(g);
     g.applyMatrix4(F);
-    this.parts.push({ g, c });
+    this.parts.push({ g, c, part: this.cur });
   }
   box(cx, cy, cz, sx, sy, sz, c, F) {
     if (sx < 0.01 || sy < 0.01 || sz < 0.01) return;
@@ -187,7 +188,7 @@ export class Builder {
       const q = new THREE.BufferGeometry();
       q.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3));
       q.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3));
-      this.parts.push({ g: q, c: key });
+      this.parts.push({ g: q, c: key, part: this.cur });
     }
     g.dispose(); flat.dispose();
 
@@ -201,7 +202,15 @@ export class Builder {
     this.wall({ z: -d / 2 + t / 2, rot: Math.PI, len: w, h, t, holes: holes.b, c, F, bands: o.bands });
     this.wall({ x: w / 2 - t / 2, rot: Math.PI / 2, len: d, h, t, holes: holes.r, c, F, bands: o.bands });
     this.wall({ x: -w / 2 + t / 2, rot: -Math.PI / 2, len: d, h, t, holes: holes.l, c, F, bands: o.bands });
-    if (o.roof) this.box(0, h + o.roof / 2, 0, w + (o.eave || 0) * 2, o.roof, d + (o.eave || 0) * 2, o.roofC || c, F);
+    if (o.roof) this.lid(0, h, 0, w + (o.eave || 0) * 2, o.roof, d + (o.eave || 0) * 2, t, o.roofC || c, F);
+  }
+  // גג נשלף: לוח, ומתחתיו שקע שנכנס בין הקירות ומחזיק את הגג במקום.
+  lid(cx, y, cz, w, th, d, t, c, F) {
+    const keep = this.cur;
+    this.cur = 'roof';
+    this.box(cx, y + th / 2, cz, w, th, d, c, F);
+    this.box(cx, y - 0.2, cz, w - 2 * t - 0.14, 0.4, d - 2 * t - 0.14, c, F);
+    this.cur = keep;
   }
   // שכבות אבן: נדבכים שנסוגים לסירוגין. e: עומק התבליט.
   courses(x1, x2, y1, y2, z1, z2, n, e, c) {

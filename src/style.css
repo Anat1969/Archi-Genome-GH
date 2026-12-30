@@ -150,6 +150,9 @@ dialog form { text-align: left; margin-top: 12px; }
 .constLine { font-size: 12.5px; margin: 6px 0 0; color: var(--ink); }
 .constLine span { color: var(--mute); }
 body.table .projs { display: none; }
+.liftBtn { position: absolute; left: 8px; top: 8px; background: var(--ink); color: #fff; }
+.liftBtn[hidden], #stlKit[hidden] { display: none; }
+body.table .liftBtn { display: none; }
 .seg { display: flex; box-shadow: var(--shadow); }
 .seg button { font: inherit; font-size: 14px; border: 0; padding: 9px 16px; cursor: pointer; background: #fff; color: var(--ink); }
 .seg button.on { background: var(--ink); color: #fff; }

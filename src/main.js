@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DIALS, LIBRARY, byId, similarity, nearest } from './data.js';
-import { buildGeometry, toSTL } from './genome.js';
+import { buildGeometry, toSTL, buildPlate } from './genome.js';
 
 const $ = (id) => document.getElementById(id);
 const AI_URL = 'https://burcojjjuursfphflahp.supabase.co/functions/v1/analyze-genome';
@@ -72,6 +72,13 @@ function setSun(l) {
 }
 function rebuild(refit = false) {
   info = buildGeometry(state.item.type, state.dna, state.item.color);
+  if (state.lift && info.hasRoof) { // הגג מתרומם, והמידות נשארות של הבניין הסגור
+    const closed = info;
+    info = { ...buildGeometry(state.item.type, state.dna, state.item.color, closed.dims[2] * 0.9), dims: closed.dims, closed: closed.geo };
+  }
+  $('liftBtn').hidden = !info.hasRoof;
+  $('liftBtn').textContent = state.lift ? 'החזר גג' : 'הרם גג';
+  $('stlKit').hidden = !info.hasRoof;
   mesh.geometry.dispose();
   mesh.geometry = info.geo;
   figure.position.set(...info.figure);
@@ -320,8 +327,9 @@ function update() {
   }
   $('stlMine').disabled = !changed;
   $('stlMine').textContent = changed ? 'הורדת קובץ: עם השינויים שלי' : 'הזיזו מכוון כדי ליצור גרסה משלכם';
-  const s = toSTL(mesh.geometry, mm);
-  $('printInfo').innerHTML = `קובץ <b>STL</b>: ${s.size[0]} × ${s.size[1]} מ"מ, גובה ${s.size[2]}. קנה מידה <b>1:${s.ratio}</b>. הבסיס מחבר את כל החלקים. חלקים שלוחים דורשים <b>תמיכות</b>.`;
+  const s = toSTL(info.closed || mesh.geometry, mm);
+  const pl = info.hasRoof ? buildPlate(item.type, dna, 300) : null;
+  $('printInfo').innerHTML = `קובץ <b>STL</b>: ${s.size[0]} × ${s.size[1]} מ"מ, גובה ${s.size[2]}. קנה מידה <b>1:${s.ratio}</b>. הבסיס מחבר את כל החלקים. חלקים שלוחים דורשים <b>תמיכות</b>.` + (pl ? `<br><b>ערכה מתפרקת, 1:300:</b> גוף וגג נפרד, ${pl.size[0]} × ${pl.size[1]} מ"מ, גובה ${pl.size[2]}. ${pl.fits ? 'נכנסת למשטח המדפסת.' : 'גדולה ממשטח המדפסת.'}` : '');
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
   if (state.mode === 'table') p.set('v', 'table');
@@ -329,6 +337,24 @@ function update() {
 }
 
 $('reset').onclick = () => select(state.item);
+$('liftBtn').onclick = () => {
+  state.lift = !state.lift;
+  controls.autoRotate = false;
+  rebuild();
+  update();
+  // מבט מלמעלה כשהגג מורם, כדי שהפנים ייראו
+  const d = camera.position.distanceTo(controls.target), up = state.lift ? 0.78 : 0.42, side = Math.sqrt((1 - up * up) / 2);
+  camera.position.set(controls.target.x + d * side, controls.target.y + d * up, controls.target.z + d * side);
+};
+$('stlKit').onclick = () => {
+  const pl = buildPlate(state.item.type, state.dna, 300);
+  const { buffer } = toSTL(pl.geo, 0, 1);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buffer], { type: 'model/stl' }));
+  a.download = `archi-genome-${state.item.id}-${state.item.key || ''}-kit-1to300.stl`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
 $('share').onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);

@@ -1,7 +1,7 @@
 // בדיקה: כל טיפולוגיה נבנית בכל קצוות המכוונים, והמכוונים באמת משנים את המודל.
 import assert from 'node:assert/strict';
 import { LIBRARY } from '../src/data.js';
-import { buildGeometry, toSTL, buildParts } from '../src/genome.js';
+import { buildGeometry, toSTL, buildParts, buildPlate } from '../src/genome.js';
 
 const sig = (type, dna) => {
   const { geo } = buildGeometry(type, dna, '#aaaaaa');
@@ -40,4 +40,12 @@ near(dims('ando')[2], 5.9, 0.4, 'כנסיית האור גובה'); near(dims('an
 near(dims('gothic')[1], 130, 15, 'שארטר אורך'); near(dims('gothic')[2], 105, 10, 'שארטר גובה מגדל');
 near(dims('sanaa')[2], 53, 6, 'המוזיאון החדש גובה');
 near(dims('corbu')[0], 21.5, 2, 'סבואה רוחב'); near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
+// לוח ההדפסה המתפרק: שלושת הבניינים של אנדו, ב-1:300, נכנסים למשטח המדפסת.
+for (const it of ALL.filter((x) => x.key)) {
+  const pl = buildPlate(it.type, it.dna, 300);
+  assert.ok(pl && pl.fits, `${it.id}: הלוח לא נכנס למדפסת, ${pl && pl.size}`);
+  assert.ok(Math.abs(pl.geo.boundingBox.min.y) < 1e-6, `${it.id}: הלוח לא על המשטח`);
+  assert.ok(buildGeometry(it.type, it.dna, '#aaa', 5).geo.boundingBox.min.x < buildGeometry(it.type, it.dna, '#aaa').geo.boundingBox.min.x - 1, `${it.id}: הגג לא זז הצידה`);
+  console.log(`  לוח ${it.title}: ${pl.size.join(' × ')} מ"מ`);
+}
 console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);

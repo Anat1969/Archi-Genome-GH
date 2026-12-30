@@ -262,7 +262,8 @@ export function buildParts(type, dna) {
 const mix = (c1, c2, t) => new THREE.Color(c1).lerp(new THREE.Color(c2), t);
 
 // גיאומטריה אחת, עם בסיס שמחבר את כל החלקים לגוף אחד להדפסה.
-export function buildGeometry(type, dna, matColor = '#b0b0b0') {
+// lift: כמה מטרים להרים את הגג, כדי לראות את הפנים.
+export function buildGeometry(type, dna, matColor = '#b0b0b0', lift = 0) {
   const parts = buildParts(type, dna);
   const m = dna[3] / 100;
   const palette = {
@@ -273,6 +274,7 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0') {
     glow: new THREE.Color('#ffd76a'),
     base: new THREE.Color('#e4e2dc'),
     water: new THREE.Color('#8fb9cc'), ground: new THREE.Color('#dcd9d1'), metal: new THREE.Color('#3a3d42'),
+    floor: new THREE.Color('#cfccc4'), wood: new THREE.Color('#6b4f3a'),
     green: new THREE.Color('#9db07f'), rock: new THREE.Color('#8a857b'), white: new THREE.Color('#f6f5f1'),
   };
   const own = new THREE.Box3();
@@ -299,6 +301,8 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0') {
   base.deleteAttribute('uv');
   base.translate((bb.max.x + bb.min.x) / 2, (0.001 * span + low) / 2, (bb.max.z + bb.min.z) / 2);
   paint(base, palette.base);
+  // הגג מונח בצד, מעט מעל הקרקע, כדי שהפנים ייראו מלמעלה
+  if (lift) geos.forEach((g, i) => parts[i].part === 'roof' && g.translate(-(own.max.x - own.min.x) * 0.75 - 2, lift * 0.3, (own.max.z - own.min.z) * 0.12));
   const geo = mergeGeometries([...geos, base]);
   geos.forEach((g) => g.dispose());
   // ממרכזים במישור, ומעמידים את תחתית הבסיס על אפס.
@@ -307,7 +311,7 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0') {
   const hx = (bb.max.x - bb.min.x) / 2 + pad, hz = (bb.max.z - bb.min.z) / 2 + pad, top = -low + 0.001 * span;
   const barLen = NICE.filter((n) => n <= span * 0.3).pop() || 1;
   return {
-    geo, count: parts.length,
+    geo, count: parts.length, hasRoof: parts.some((p) => p.part === 'roof'),
     dims: [own.max.x - own.min.x, own.max.z - own.min.z, own.max.y - Math.max(own.min.y, 0)], // מטרים: רוחב, עומק, גובה
     figure: [hx - pad * 0.5, top, hz - pad * 0.45],
     bar: { len: barLen, pos: [-hx + pad * 0.4 + barLen / 2, top, hz - pad * 0.45], t: span * 0.008 },
@@ -322,10 +326,10 @@ function paint(g, color) {
 }
 
 // STL בינארי, במילימטרים, עם ציר Z כלפי מעלה. sizeMm: הצלע הארוכה של הבסיס.
-export function toSTL(geo, sizeMm = 100) {
+export function toSTL(geo, sizeMm = 100, k0 = 0) {
   const pos = geo.attributes.position, idx = geo.index;
   const bb = geo.boundingBox;
-  const k = sizeMm / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+  const k = k0 || sizeMm / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z); // k0: קנה מידה קבוע, בלי התאמה לגודל
   const tri = idx ? idx.count / 3 : pos.count / 3;
   const buf = new ArrayBuffer(84 + tri * 50);
   const dv = new DataView(buf);
@@ -347,4 +351,30 @@ export function toSTL(geo, sizeMm = 100) {
   }
   const size = [(bb.max.x - bb.min.x) * k, (bb.max.z - bb.min.z) * k, (bb.max.y - bb.min.y) * k].map((x) => Math.round(x));
   return { buffer: buf, triangles: tri, size, ratio: Math.round(1000 / k) }; // ratio: קנה המידה של ההדפסה, 1:ratio
+}
+
+// לוח הדפסה מתפרק: הגוף עם הבסיס, ולידו הגג הפוך, שטוח על המשטח. היחידות: מילימטרים, בקנה מידה 1:ratio.
+export function buildPlate(type, dna, ratio = 300) {
+  const parts = buildParts(type, dna);
+  if (!parts.some((p) => p.part === 'roof')) return null;
+  const k = 1000 / ratio;
+  const pick = (name) => mergeGeometries(parts.filter((p) => (p.part === 'roof') === (name === 'roof')).map((p) => p.g.clone()));
+  const body = pick('body'), roof = pick('roof');
+  body.computeBoundingBox();
+  const bb = body.boundingBox, t = 2 / k; // בסיס בעובי 2 מ"מ
+  const base = new THREE.BoxGeometry(bb.max.x - bb.min.x + 2 * t, t, bb.max.z - bb.min.z + 2 * t).toNonIndexed();
+  base.deleteAttribute('uv');
+  base.translate((bb.max.x + bb.min.x) / 2, Math.min(bb.min.y, 0) - t / 2, (bb.max.z + bb.min.z) / 2);
+  const A = mergeGeometries([body, base]);
+  A.computeBoundingBox();
+  roof.rotateZ(Math.PI); // הגג מודפס הפוך: הלוח למטה, והשקע למעלה
+  roof.computeBoundingBox();
+  const a = A.boundingBox, r = roof.boundingBox, gap = 6 / k;
+  A.translate(-a.min.x, -a.min.y, -a.min.z);
+  roof.translate(a.max.x - a.min.x + gap - r.min.x, -r.min.y, -r.min.z);
+  const geo = mergeGeometries([A, roof]);
+  geo.scale(k, k, k);
+  geo.computeBoundingBox();
+  const s = geo.boundingBox.getSize(new THREE.Vector3());
+  return { geo, size: [s.x, s.z, s.y].map((n) => Math.round(n)), ratio, fits: Math.min(s.x, s.z) <= 230 && Math.max(s.x, s.z) <= 250 && s.y <= 250 };
 }
