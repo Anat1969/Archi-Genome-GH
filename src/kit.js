@@ -45,6 +45,17 @@ export class Builder {
     this.cyl(x, y0 + h * 0.55, z, r, h * 0.3, 'green', { seg: 9, top: r * 0.72 });
     this.cyl(x + r * 0.15, y0 + h * 0.85, z - r * 0.1, r * 0.72, h * 0.15, 'green', { seg: 9, top: r * 0.2 });
   }
+  // מדרגות מלאות: עולות לאורך ציר x המקומי. כל מדרגה נשענת על הקרקע, ולכן מודפסת בלי תמיכות.
+  stairs(x, y, z, rot, n, rise, run, width, c = 'floor') {
+    const F = frame(x, y, z, rot);
+    for (let k = 0; k < n; k++) this.box((k + 0.5) * run, ((k + 1) * rise) / 2, 0, run, (k + 1) * rise, width, c, F);
+  }
+  // גוף סיבוב: חתך סגור של [רדיוס, גובה] שמסתובב סביב ציר אנכי. לתופים ולטבעות.
+  lathe(pts, cx, cz, c, seg = 48) {
+    const g = new THREE.LatheGeometry([...pts, pts[0]].map(([r, y]) => new THREE.Vector2(r, y)), seg);
+    g.translate(cx, 0, cz);
+    this.add(g, c);
+  }
   box(cx, cy, cz, sx, sy, sz, c, F) {
     if (sx < 0.01 || sy < 0.01 || sz < 0.01) return;
     const g = new THREE.BoxGeometry(sx, sy, sz);
