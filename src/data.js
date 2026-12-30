@@ -63,6 +63,13 @@ export const LIBRARY = [
     work: 'ביתן ברצלונה, 1929',
     dna: [20, 90, 60, 80], color: '#cdb891',
     thesis: 'כמעט בלי מסה: מישורים, חומר ומרחב זורם.',
+    projects: [
+      { key: 'barcelona', titleEn: "Barcelona Pavilion", type: 'pavilion', title: 'ביתן ברצלונה', place: 'ברצלונה, ספרד', year: 1929, dna: [20, 90, 60, 80], measured: false,
+        file: 'The Barcelona Pavilion, Barcelona, 2010.jpg', wiki: 'Barcelona_Pavilion', story: 'גג צף על עמודים דקים, וקירות חופשיים של שיש שלא נושאים דבר.' },
+      { key: 'farnsworth', titleEn: "Farnsworth House", type: 'farnsworth', title: "בית פרנסוורת'", place: 'פלאנו, אילינוי, ארצות הברית', year: 1951, dna: [15, 95, 70, 40], measured: true,
+        source: 'שרטוטי מדידה, סקר הבניינים ההיסטוריים IL-1105, ספריית הקונגרס',
+        file: '', wiki: 'Farnsworth_House', story: 'שני מישורים וגג, שמרחפים מעל האחו בין שמונה עמודים. חדר אחד של זכוכית.' },
+    ],
   },
   {
     id: 'wright', en: "Frank Lloyd Wright", titleEn: "Fallingwater", file: 'Fallingwater3.jpg', wiki: 'Fallingwater',
@@ -183,9 +190,10 @@ export const ENTRIES = LIBRARY.flatMap((it) =>
 export const PAIRS = [
   { a: 'ando:light', b: 'kahn', story: 'שניהם בונים בבטון ומביימים אור. אנדו חותך חריץ בקיר; קאהן בונה לאור חדר משלו.' },
   { a: 'corbu:savoye', b: 'telaviv', story: 'אותה שפה, אקלים אחר: העמודים והחזית החופשית נשארים, והחלון מצטמצם מפני השמש.' },
-  { a: 'mies', b: 'zumthor', story: 'שני קצוות של אותה שאלה: מיס מפרק את הקיר עד שנשאר גג צף; זומתור מעבה אותו עד שהבניין הוא סלע.' },
+  { a: 'mies:farnsworth', b: 'zumthor', story: 'שני קצוות של אותה שאלה: מיס מפרק את הקיר עד שנשאר גג צף; זומתור מעבה אותו עד שהבניין הוא סלע.' },
   { a: 'corbu:lelac', b: 'corbu:cabanon', story: 'אותו אדריכל, שלושים שנה: שני בתים זעירים. הראשון נפתח בחלון סרט, השני מצטמצם לחדר אחד של עץ.' },
   { a: 'ando:azuma', b: 'corbu:lelac', story: 'שני בתים צרים וארוכים. קורבוזיה פותח את כל החזית אל הנוף; אנדו סוגר אותה ופותח את האמצע לשמיים.' },
   { a: 'wright:fallingwater', b: 'corbu:savoye', story: 'שתי וילות מאותו עשור, שתי תשובות לקרקע: קורבוזיה מרים את הבית מעליה על עמודים; רייט נועץ אותו בסלע ושולח אותו מעל המים.' },
+  { a: 'mies:farnsworth', b: 'wright:fallingwater', story: 'שני בתי סוף שבוע אמריקאיים ליד מים. רייט נועץ את הבית בסלע ומערבב אותו בנוף; מיס מרים אותו מעל האחו ומשאיר את הנוף מאחורי זכוכית.' },
   { a: 'ando:light', b: 'ando:azuma', story: 'אותו אדריכל, שתי תשובות: בבית האור נכנס מהחצר, בכנסייה מהקיר. הבטון והסגירוּת לא משתנים.' },
 ];
