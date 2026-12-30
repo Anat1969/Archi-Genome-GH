@@ -11,10 +11,9 @@ function kit(b, X0, Z0, Y0, n) {
   const pr = (pts, h1, h2, c, holes = []) => b.prism(pts.map(([x, z]) => [X0 - x, Z0 - z]), h1 + Y0, h2 - h1, c, holes.map((q) => q.map(([x, z]) => [X0 - x, Z0 - z])));
   const rect = (x1, x2, z1, z2) => [[x1, z1], [x2, z1], [x2, z2], [x1, z2]];
   // קרקע גבוהה כקליפה חלולה: לוח עליון, דפנות וצלעות. חוסך חומר וזמן בהדפסה.
-  const shell = (x1, x2, z1, z2, h, holes, ribs) => {
-    pr(rect(x1, x2, z1, z2), h - 0.3, h, 'ground', holes);
-    const w = 0.3;
-    for (const [a, c, d, e] of [[x1, x2, z1, z1 + w], [x1, x2, z2 - w, z2], [x1, x1 + w, z1, z2], [x2 - w, x2, z1, z2], ...ribs]) bx(a, c, d, e, -Y0, h - 0.3, 'ground');
+  const shell = (x1, x2, z1, z2, h, holes, ribs, w = 0.3) => {
+    pr(rect(x1, x2, z1, z2), h - w, h, 'ground', holes);
+    for (const [a, c, d, e] of [[x1, x2, z1, z1 + w], [x1, x2, z2 - w, z2], [x1, x1 + w, z1, z2], [x2 - w, x2, z1, z2], ...ribs]) bx(a, c, d, e, -Y0, h - w, 'ground');
   };
   return { bx, wl, pr, rect, shell, X: (x) => X0 - x, Z: (z) => Z0 - z, Y: (h) => h + Y0 };
 }
@@ -27,12 +26,13 @@ export function light(b) {
   const k = kit(b, 9, 3.14, 1.25, Math.round(m * 7)), { bx, wl, pr, rect } = k;
   const L = 18, W = 6.28, t = 0.19, ch = 6.05 * (0.7 + v / 3), lo = -1.25;
   // הקרקע: קליפה חלולה סביב הבניין, כי רצפת המזבח נמוכה ממנה
-  k.shell(-4.6, 22.2, -5.6, 10.6, 0, [rect(-t, L + t, -t, W + t)], [[-4.6, 22.2, -3.1, -2.8], [-4.6, 22.2, 8.4, 8.7], [-2.7, -2.4, -5.6, 10.6], [20.2, 20.5, -5.6, 10.6]]);
+  k.shell(-4.6, 22.2, -5.6, 10.6, 0, [rect(-t, L + t, -t, W + t)], [[-4.6, 22.2, -3.05, -2.9], [-4.6, 22.2, 8.4, 8.55], [-2.7, -2.55, -5.6, 10.6], [20.2, 20.35, -5.6, 10.6]], 0.15);
   for (const x of [2.5, 8.5, 14.5]) b.tree(k.X(x), k.Z(9.3), 5, k.Y(0));
   // הרצפה: משטח המזבח למטה, ו-11 מדרגות רחבות שעליהן הספסלים
+  // המדרגות חלולות מלמטה: לוח דק לכל מדרגה, וצלע אחת באמצע שנושאת אותן. כך נחסך חומר.
   bx(-t, 3.6, -t, W + t, lo, -0.95, 'floor');
-  for (let i = 0; i < 11; i++) bx(3.6 + 0.9 * i, 4.5 + 0.9 * i, -t, W + t, lo, -0.85 + 0.1 * i, 'floor');
-  bx(13.5, L + t, -t, W + t, lo, 0.15, 'floor');
+  for (let i = 0; i < 11; i++) { const x = 3.6 + 0.9 * i, h = -0.85 + 0.1 * i; bx(x, x + 0.9, -t, W + t, Math.max(lo, h - 0.3), h, 'floor'); bx(x, x + 0.9, W / 2 - 0.1, W / 2 + 0.1, lo, h, 'floor'); bx(x + 0.75, x + 0.9, -t, W + t, lo, h, 'floor'); }
+  bx(13.5, L + t, -t, W + t, -0.15, 0.15, 'floor'); bx(13.5, L + t, W / 2 - 0.1, W / 2 + 0.1, lo, 0.15, 'floor'); bx(15.7, 15.85, -t, W + t, lo, 0.15, 'floor');
   const dz = (x) => 1.74 - (15.2 - x) * Math.tan(rad(15)); // קו הקיר החופשי
   for (let i = 0; i < 12; i++) { // 12 שורות ספסלים. ליד הכניסה הקיר החופשי מקצר אותן.
     const x = 3.25 + 0.9 * i, h = -0.95 + 0.1 * Math.max(0, i), z1 = Math.max(0.75, dz(x + 0.5) + 0.75);
@@ -60,7 +60,7 @@ export function light(b) {
   wl(-2.09, -1.81, dz(-1.95), W + 0.3, 0, ch - 0.18); // הזרוע הניצבת, שסוגרת את חצר הכניסה
   // החלק שמתרומם: לוח הגג
   b.cur = 'roof'; b.roofUp = true;
-  bx(-t, L + t, -t, W + t, ch, ch + 0.4);
+  bx(-t, L + t, -t, W + t, ch, ch + 0.3);
   b.cur = 'body'; b.roofUp = false;
 }
 
@@ -69,13 +69,13 @@ export function light(b) {
 // x מהרחוב פנימה, z לרוחב המגרש, h מעל פני הרחוב.
 export function azuma(b) {
   const { v, a, l, m } = b.d;
-  const k = kit(b, 7.05, 1.65, 0.3, Math.round(m * 7)), { bx, wl } = k;
+  const k = kit(b, 7.05, 1.65, 0.1, Math.round(m * 7)), { bx, wl } = k;
   const L = 14.1, W = 3.3, t = 0.075, s = 0.715 + 0.3 * v;
   const F1 = 0.3, F2 = F1 + 2.7 * s, RT = F1 + 5.285 * s, TOP = F1 + 5.8 * s;
   const court = 4.7 * (0.3 + l), c1 = (L - court) / 2, c2 = c1 + court, q = court / 4.7;
   // המגרש: 3.95 מ' רוחב בין שני בתים שכנים. הרחוב בחזית.
-  bx(-2.4, L + 1.2, -2.6, W + 2.6, -0.3, 0, 'ground');
-  for (const [z1, z2] of [[-2.4, -0.4], [W + 0.4, W + 2.4]]) bx(0.2, L - 0.2, z1, z2, 0, 0.5, 'rock');
+  bx(-2.4, L + 1.2, -2.6, W + 2.6, -0.1, 0, 'ground'); // לוח דק: הקשיחות באה מבסיס ההדפסה
+  for (const [z1, z2] of [[-2.4, -0.4], [W + 0.4, W + 2.4]]) bx(0.2, L - 0.2, z1, z2, 0, 0.15, 'rock'); // הבתים השכנים: רק טביעת רגל
   // שני קירות הצד, לכל אורך הבית ועד ראש המעקה: הבית סגור לשכנים ופתוח רק לשמיים
   wl(-t, L + t, -t, t, 0, TOP); wl(-t, L + t, W - t, W + t, 0, TOP);
   wl(L - t, L + t, t, W - t, 0, TOP);
