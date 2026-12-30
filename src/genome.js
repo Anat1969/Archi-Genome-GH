@@ -10,13 +10,14 @@ import { guggenheim } from './guggenheim.js';
 import { barcelona } from './barcelona.js';
 import { gilardi } from './gilardi.js';
 import { vals } from './vals.js';
+import { newmuseum } from './newmuseum.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -175,16 +176,6 @@ const T = {
         x: Math.cos(ang) * rr, y: -0.4, z: Math.sin(ang) * rr, rot: R() * 3, tilt: (R() - 0.5) * 2 * tilt,
         w: 3 + 3 * R(), h: 4.5 + 5 * R(), d: 2.6 + 2.4 * R(), floors: 2,
       });
-    }
-  },
-  // SANAA: קופסאות מוערמות, וההסטה גדלה ככל שהנפח יורד.
-  stack(b) {
-    const { v } = b.d, R = rand(11);
-    let y = 0;
-    for (let i = 0; i < 6; i++) {
-      const h = 2.2 + 1.2 * R(), s = 0.2 + (1 - v) * 1.7;
-      b.block({ x: (R() - 0.5) * 2 * s, y, z: (R() - 0.5) * 2 * s, w: 5.2 + 2.2 * R(), h, d: 5 + 2 * R(), floors: 1, bands: 2 });
-      y += h;
     }
   },
   // גותיקה: אולם, אגפים, תומכות, חוצה ושני מגדלים.
