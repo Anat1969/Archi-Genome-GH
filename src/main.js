@@ -339,7 +339,7 @@ function renderProjects(item) {
   box.innerHTML = `<div class="projRow">${item.projects.map((p) => `<button type="button" class="proj ${p.key === item.key ? 'on' : ''}" data-key="${p.key}">
       <strong>${p.title}</strong><small class="en">${p.titleEn}</small><small>${p.place.split(',')[0]}, ${p.year}</small>
       <span class="bars">${p.dna.map((n, i) => `<i style="height:${Math.max(2, n * 0.22)}px;background:${DIALS[i].color}"></i>`).join('')}</span></button>`).join('')}</div>
-    <p class="constLine"><span>קבוע בשלושתם:</span> ${fixed.join(', ') || 'אין'}. <span>משתנה מבניין לבניין:</span> ${moving.join(', ') || 'אין'}.</p>`;
+    <p class="constLine"><span>קבוע בכולם:</span> ${fixed.join(', ') || 'אין'}. <span>משתנה מבניין לבניין:</span> ${moving.join(', ') || 'אין'}.</p>`;
 }
 $('projs').addEventListener('click', (e) => {
   const b = e.target.closest('.proj');
@@ -404,8 +404,9 @@ function update() {
   const pl = buildPlate(item.type, dna, 0, state.long);
   $('stlMine').disabled = !changed;
   $('stlMine').textContent = changed ? `הורדה: עם השינויים שלי, 1:${pl.ratio}` : 'הזיזו מכוון כדי ליצור גרסה משלכם';
-  $('stlOrig').textContent = `הורדת קובצי ההדפסה: המקור`;
-  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : 'ממלא את המדפסת'}: 1:${pl.ratio}.</b> שטח על המשטח: <b>${pl.area} סמ"ר</b>. זמן ההדפסה תלוי בעיקר בשטח הזה. ${pl.plates.map((x) => `${x.name === 'roof' ? 'גג, קובץ נפרד' : x.name === 'body' ? 'גוף עם פיתוח השטח' : 'מודל שלם'}: ${x.size[0]} × ${x.size[1]} מ"מ, גובה ${x.size[2]}`).join('; ')}. קיר של 20 ס"מ יוצא <b>${pl.wall} מ"מ</b>. ${pl.hasRoof ? 'הגג מודפס הפוך, ומונח מלמעלה.' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}`;
+  $('stlOrig').textContent = `הורדת קובץ ההדפסה: המקור`;
+  const sz = pl.plates[0].size;
+  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : 'ממלא את המדפסת'}: 1:${pl.ratio}.</b> <b>קובץ אחד עם כל החלקים</b>: ${pl.hasRoof ? 'הגוף, הגג לצידו,' : 'המודל'} פיתוח השטח ואדם בגובה ${pl.person} מ"מ. גודל: ${sz[0]} × ${sz[1]} מ"מ, גובה ${sz[2]}. שטח: <b>${pl.area} סמ"ר</b>. קיר של 20 ס"מ יוצא ${pl.wall} מ"מ. ${pl.hasRoof ? '' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
   if (state.mode === 'model') history.replaceState(null, '', '?' + p);

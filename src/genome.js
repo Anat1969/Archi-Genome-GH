@@ -5,9 +5,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { Builder as Kit } from './kit.js';
 import * as ANDO from './ando.js';
+import * as CORBU from './corbu.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water };
-const ENV = new Set(['water', 'ground', 'green', 'rock']); // סביבה: נכנסת למודל, לא למידות הבניין
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye: CORBU.savoye, lelac: CORBU.lelac, cabanon: CORBU.cabanon };
+const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -275,7 +276,7 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0', lift = 0) {
     base: new THREE.Color('#e4e2dc'),
     water: new THREE.Color('#8fb9cc'), ground: new THREE.Color('#dcd9d1'), metal: new THREE.Color('#3a3d42'),
     floor: new THREE.Color('#cfccc4'), wood: new THREE.Color('#6b4f3a'),
-    green: new THREE.Color('#9db07f'), rock: new THREE.Color('#8a857b'), white: new THREE.Color('#f6f5f1'),
+    green: new THREE.Color('#8fa56f'), trunk: new THREE.Color('#7a5a3c'), rock: new THREE.Color('#8a857b'), white: new THREE.Color('#f6f5f1'),
   };
   const own = new THREE.Box3();
   const geos = parts.map((p) => {
@@ -353,34 +354,50 @@ export function toSTL(geo, sizeMm = 100, k0 = 0) {
   return { buffer: buf, triangles: tri, size, ratio: Math.round(1000 / k) }; // ratio: קנה המידה של ההדפסה, 1:ratio
 }
 
-// ערכת הדפסה במילימטרים. בלי ratio: המודל גדל עד שהוא ממלא את משטח המדפסת.
-// הגוף מודפס עם לוח פיתוח השטח. הגג, כשיש, הוא קובץ נפרד שמודפס הפוך ומונח מלמעלה.
+// ערכת הדפסה במילימטרים: קובץ אחד שיש בו כל החלקים.
+// הגוף עם לוח פיתוח השטח, דמות אדם של 1.75 מ' לקנה מידה, והגג מונח לצידו על אותו משטח.
+// long: הצלע הארוכה במ"מ. 250 ממלא את המשטח; 180 חוסך כמחצית מהשטח, ולכן מהזמן ומהחומר.
 export const BED = [230, 250, 250];
 const inBed = (s) => Math.min(s.x, s.z) <= BED[0] + 0.01 && Math.max(s.x, s.z) <= BED[1] + 0.01 && s.y <= BED[2] + 0.01;
-// long: הצלע הארוכה במ"מ. 250 ממלא את המשטח; 180 חוסך כמחצית מהשטח, ולכן מהזמן ומהחומר.
+const bare = (g) => { if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); return g; };
 export function buildPlate(type, dna, ratio = 0, long = BED[1]) {
   const bed = [Math.min(BED[0], long * 0.92), long, Math.min(BED[2], long)];
-  const parts = buildParts(type, dna).map((p) => {
-    if (p.g) return p;
-    const g = new THREE.BoxGeometry(...p.s).toNonIndexed();
-    g.deleteAttribute('uv');
-    g.applyMatrix4(p.m);
-    return { ...p, g };
-  });
+  const parts = buildParts(type, dna).map((p) => (p.g ? p : { ...p, g: bare(new THREE.BoxGeometry(...p.s)).applyMatrix4(p.m) }));
   const hasRoof = parts.some((p) => p.part === 'roof');
-  const pick = (roof) => mergeGeometries(parts.filter((p) => (p.part === 'roof') === roof).map((p) => p.g.clone()));
+  const pick = (roof) => mergeGeometries(parts.filter((p) => (p.part === 'roof') === roof).map((p) => bare(p.g.clone())));
   const body = pick(false);
   body.computeBoundingBox();
-  const bb = body.boundingBox, w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - Math.min(bb.min.y, 0);
-  // היחס הקטן ביותר שבו הגוף, עם שולי הלוח, נכנס למשטח
-  if (!ratio) ratio = Math.ceil(Math.max((Math.min(w, d) * 1000) / (bed[0] - 2.4), (Math.max(w, d) * 1000) / (bed[1] - 2.4), (h * 1000) / (bed[2] - 1.2)));
-  const k = 1000 / ratio, t = 1.2 / k; // לוח בעובי 1.2 מ"מ: שש שכבות, מספיק לקשיחות
-  const base = new THREE.BoxGeometry(w + 2 * t, t - Math.min(bb.min.y, 0), d + 2 * t).toNonIndexed();
-  base.deleteAttribute('uv');
-  base.translate((bb.max.x + bb.min.x) / 2, (Math.min(bb.min.y, 0) - t) / 2, (bb.max.z + bb.min.z) / 2);
-  const seat = (g) => { g.computeBoundingBox(); const b = g.boundingBox; g.translate(-b.min.x, -b.min.y, -b.min.z); return g; };
-  const done = (g, name) => { seat(g); g.scale(k, k, k); g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()); return { geo: g, name, size: [s.x, s.z, s.y].map((n) => Math.round(n)), fits: inBed(s) }; };
-  const plates = [done(mergeGeometries([body, base]), hasRoof ? 'body' : 'model')];
-  if (hasRoof) plates.push(done(pick(true).rotateZ(Math.PI), 'roof'));
-  return { plates, ratio, hasRoof, fits: plates.every((x) => x.fits), wall: Math.round(0.2 * k * 10) / 10, area: Math.round((plates[0].size[0] * plates[0].size[1]) / 100) };
+  const bb = body.boundingBox, strip = 1.3, low = Math.min(bb.min.y, 0);
+  const w = bb.max.x - bb.min.x + strip, d = bb.max.z - bb.min.z, h = bb.max.y - low;
+  // האדם עומד על רצועה צרה בשולי הלוח, כך שהוא לא נבלע בבניין
+  const person = mergeGeometries([bare(new THREE.CylinderGeometry(0.13, 0.21, 1.45, 10)).translate(0, 0.725, 0), bare(new THREE.SphereGeometry(0.16, 10, 8)).translate(0, 1.6, 0)]);
+  person.translate(bb.max.x + strip / 2, 0, bb.max.z - Math.min(1, d / 3));
+  let roof = null, rs = null;
+  if (hasRoof) {
+    roof = pick(true);
+    if (!parts.some((p) => p.up)) roof.rotateZ(Math.PI); // גג עם שקע מודפס הפוך; גג שנושא קירות מודפס כמו שהוא
+    roof.computeBoundingBox();
+    rs = roof.boundingBox.getSize(new THREE.Vector3());
+  }
+  // שני סידורים אפשריים לגג, לצד הגוף או מאחוריו. נבחר זה שנותן מודל גדול יותר.
+  const mg = 2.4 + (roof ? 5 : 0);
+  const need = (X, Z, Y) => Math.max((Math.min(X, Z) * 1000) / (bed[0] - mg), (Math.max(X, Z) * 1000) / (bed[1] - mg), (Y * 1000) / (bed[2] - 1.2));
+  const side = roof ? need(w + rs.x, Math.max(d, rs.z), Math.max(h, rs.y)) : need(w, d, h);
+  const back = roof ? need(Math.max(w, rs.x), d + rs.z, Math.max(h, rs.y)) : Infinity;
+  if (!ratio) ratio = Math.ceil(Math.min(side, back));
+  const k = 1000 / ratio, t = 1.2 / k, gap = 5 / k; // לוח בעובי 1.2 מ"מ: שש שכבות, מספיק לקשיחות
+  const base = bare(new THREE.BoxGeometry(w + 2 * t, t - low, d + 2 * t));
+  base.translate(bb.min.x + w / 2, (low - t) / 2, (bb.max.z + bb.min.z) / 2);
+  const seat = (g) => { g.computeBoundingBox(); const b = g.boundingBox; g.translate(-b.min.x, -b.min.y, -b.min.z); g.computeBoundingBox(); return g; };
+  let all = seat(mergeGeometries([body, person, base]));
+  if (roof) {
+    seat(roof);
+    side <= back ? roof.translate(all.boundingBox.max.x + gap, 0, 0) : roof.translate(0, 0, all.boundingBox.max.z + gap);
+    all = seat(mergeGeometries([all, roof]));
+  }
+  all.scale(k, k, k);
+  all.computeBoundingBox();
+  const s = all.boundingBox.getSize(new THREE.Vector3()), size = [s.x, s.z, s.y].map((n) => Math.round(n));
+  const plates = [{ geo: all, name: hasRoof ? 'kit' : 'model', size, fits: inBed(s) }];
+  return { plates, ratio, hasRoof, fits: plates[0].fits, wall: Math.round(0.2 * k * 10) / 10, area: Math.round((size[0] * size[1]) / 100), person: Math.round(1750 / ratio) };
 }
