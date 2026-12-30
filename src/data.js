@@ -105,7 +105,7 @@ export const LIBRARY = [
     thesis: 'אבן בשכבות, והאור נכנס רק בסדקים.',
   },
   {
-    id: 'hadid', en: "Zaha Hadid", titleEn: "Heydar Aliyev Center", file: '', wiki: 'Heydar_Aliyev_Center',
+    id: 'hadid', en: "Zaha Hadid", titleEn: "Heydar Aliyev Center", measured: true, source: 'חתך A-A, תוכנית האתר והחתך לאורך ממשרד זאהה חדיד, כולם עם סרגל קנה מידה', file: '', wiki: 'Heydar_Aliyev_Center',
     also: "מוזיאון MAXXI, רומא, 2010; מרכז המים, לונדון, 2011", kind: 'אדריכלית', name: 'זאהה חדיד', type: 'twist',
     typology: 'מפלסים זורמים ומסתובבים',
     work: 'מרכז היידר אלייב, באקו, 2012',

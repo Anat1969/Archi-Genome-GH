@@ -14,13 +14,14 @@ import { newmuseum } from './newmuseum.js';
 import { dhaka } from './dhaka.js';
 import { boston } from './boston.js';
 import { bilbao } from './bilbao.js';
+import { heydar } from './heydar.js';
 import { cabanon } from './cabanon.js';
 import { fallingwater } from './fallingwater.js';
 import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao, twist: heydar };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
@@ -138,18 +139,6 @@ const T = {
         b.box(cx + (s * (sx - 0.2)) / 2, y + t / 2 + ph / 2, cz, 0.2, ph, sz);
         b.box(cx, y + t / 2 + ph / 2, cz + (s * (sz - 0.2)) / 2, sx, ph, 0.2);
       }
-    }
-  },
-  // חדיד: מפלסים שמסתובבים ומשנים רוחב, בלי חזית אחת.
-  twist(b) {
-    const n = 7, fh = 1.5;
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1), k = i % 2 ? 0.45 + 0.55 * b.d.v : 1; // נפח נמוך: מפלסים לסירוגין מצטמקים
-      b.block({
-        x: 2.4 * Math.sin(t * 2.6), y: i * fh, rot: t * 1.5,
-        w: 11 * (0.55 + 0.45 * Math.cos(t * 2.3)) * k, h: fh, d: 6 * (0.72 + 0.28 * Math.sin(t * 3.1)) * k,
-        floors: 1, bands: 1,
-      });
     }
   },
   // גותיקה: אולם, אגפים, תומכות, חוצה ושני מגדלים.
