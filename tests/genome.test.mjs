@@ -1,7 +1,7 @@
 // בדיקה: כל טיפולוגיה נבנית בכל קצוות המכוונים, והמכוונים באמת משנים את המודל.
 import assert from 'node:assert/strict';
 import { LIBRARY } from '../src/data.js';
-import { buildGeometry, toSTL, buildParts, buildPlate } from '../src/genome.js';
+import { buildGeometry, toSTL, buildParts, buildPlate, FAMILIES, familyOf, plateFor } from '../src/genome.js';
 
 const sig = (type, dna) => {
   const { geo } = buildGeometry(type, dna, '#aaaaaa');
@@ -79,6 +79,18 @@ for (const it of ALL.filter((x) => x.key && buildGeometry(x.type, x.dna, '#aaa')
 // תקציב חומר: כלל שנשבר פעמיים הפך לבדיקה. כל מודל שנבנה משרטוטים נבנה קל מההתחלה,
 // ובגודל החסכוני (צלע ארוכה של 180 מ"מ) הוא לא עובר 130 סמ"ק. מודל כבד מזה נכשל כאן, לפני המיזוג.
 const cm3 = (geo) => { const dv = new DataView(toSTL(geo, 0, 1).buffer), n = dv.getUint32(80, true); let vol = 0; for (let i = 0; i < n; i++) { const o = 84 + i * 50 + 12, q = []; for (let k = 0; k < 9; k++) q.push(dv.getFloat32(o + k * 4, true)); vol += (q[0] * (q[4] * q[8] - q[5] * q[7]) - q[1] * (q[3] * q[8] - q[5] * q[6]) + q[2] * (q[3] * q[7] - q[4] * q[6])) / 6; } return Math.abs(vol) / 1000; };
+// משפחות קנה מידה: כל מודל נכנס למדפסת בקנה המידה של המשפחה שלו, וקנה המידה של משפחה לא קטן מהנדרש.
+{
+  const own = ENTRIES.map((e) => ({ e, r: buildPlate(e.type, e.dna, 0, 250).ratio, f: familyOf(e.type, e.dna) }));
+  for (const { e, r, f } of own) { assert.ok(r <= f.ratio, `${e.titleEn}: צריך 1:${r}, והמשפחה היא 1:${f.ratio}`); assert.ok(plateFor(e.type, e.dna, 0).fits, `${e.titleEn}: לא נכנס למדפסת בקנה המידה של המשפחה`); }
+  for (const f of FAMILIES) { const m = Math.max(...own.filter((x) => x.f === f).map((x) => x.r)); assert.ok(m > f.ratio * 0.9, `משפחת ${f.name}: קנה המידה 1:${f.ratio} קטן מדי, הבניין הגדול צריך רק 1:${m}`); }
+}
+// וילה סבואה בשלושה חלקים: הקרקע והעמודים, הקופסה והגג. הקופסה לא מרחפת מעל העמודים בקובץ ההדפסה, אלא מודפסת על תחתית שטוחה.
+{
+  const sv = ENTRIES.find((e) => e.titleEn === 'Villa Savoye'), ps = buildParts(sv.type, sv.dna), yOf = (part, f) => f(...ps.filter((p) => p.part === part).map((p) => { const g = p.g; g.computeBoundingBox(); return f === Math.min ? g.boundingBox.min.y : g.boundingBox.max.y; }));
+  assert.equal(buildPlate(sv.type, sv.dna, 0, 180).loose, 2, 'וילה סבואה: צריכים להיות שלושה חלקים');
+  assert.ok(yOf('mid', Math.min) > 2.5, 'וילה סבואה: הקופסה מתחילה מעל העמודים');
+}
 for (const e of ENTRIES) { const pl = buildPlate(e.type, e.dna, 0, 180); if (pl.hasRoof) { const c = cm3(pl.plates[0].geo); assert.ok(c <= 130, `${e.titleEn}: ${c.toFixed(0)} סמ"ק, מעל תקציב החומר של 130`); } }
 console.log('  ' + ENTRIES.map((e) => `${e.titleEn} 1:${e.plate.ratio}`).join(', '));
 console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);

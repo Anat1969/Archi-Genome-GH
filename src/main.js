@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DIALS, LIBRARY, byId, similarity, nearest, ENTRIES, PAIRS } from './data.js';
 import { prepare } from './scale.js';
-import { buildGeometry, toSTL, buildPlate } from './genome.js';
+import { buildGeometry, toSTL, plateFor, familyOf } from './genome.js';
 
 const $ = (id) => document.getElementById(id);
 const AI_URL = 'https://burcojjjuursfphflahp.supabase.co/functions/v1/analyze-genome';
@@ -85,7 +85,7 @@ function rebuild(refit = false) {
   bedMesh.visible = pv;
   $('printBtn').classList.toggle('on', pv);
   if (pv) { // בדיוק הגאומטריה של קובץ ההדפסה, במילימטרים, ממורכזת על המשטח
-    const pl = buildPlate(state.item.type, state.dna, 0, state.long), g = pl.plates[0].geo, bb = g.boundingBox;
+    const pl = plateFor(state.item.type, state.dna, state.long, state.item.dna), g = pl.plates[0].geo, bb = g.boundingBox;
     g.translate(-(bb.max.x + bb.min.x) / 2, 0, -(bb.max.z + bb.min.z) / 2);
     g.computeBoundingBox();
     info = { ...buildGeometry(state.item.type, state.dna, state.item.color), geo: g, plate: pl };
@@ -205,7 +205,7 @@ function layoutGallery() {
             <small>במציאות: ${fmt(e.dims[0])} × ${fmt(e.dims[1])} מ', גובה ${fmt(e.dims[2])}</small>
             <small>בהדפסה: <b>1:${pl.ratio}</b> · ${big[0]} × ${big[1]} מ"מ, גובה ${big[2]}</small>
             <small>${e.hasRoof ? '<b>גג נפתח, פנים בנוי</b>' : 'גוש אטום, עדיין בלי פנים'}</small>
-            <span class="cardBtns"><span class="dl" data-dl="${e.uid}" data-long="180">הורדה, חסכוני</span><span class="dl" data-dl="${e.uid}" data-long="250">הורדה, מלא</span><span class="dl" data-pv="${e.uid}">איך יודפס</span></span>
+            <span class="cardBtns"><span class="dl" data-dl="${e.uid}" data-long="180">הורדה, חסכוני</span><span class="dl" data-dl="${e.uid}" data-long="250">הורדה, מלא</span><span class="dl" data-dl="${e.uid}" data-long="0">הורדה, אחיד 1:${familyOf(e.type, e.dna).ratio}</span><span class="dl" data-pv="${e.uid}">איך יודפס</span></span>
             ${key === 'size' ? '' : `<small style="color:${DIALS[key].color}"><b>${DIALS[key].name} ${e.dna[key]}</b></small>`}</span></button>`;
       }).join('')}`;
   for (const e of ENTRIES) photoOf(e).then((ph) => {
@@ -429,12 +429,12 @@ function update() {
     if (state.printView) $('status').innerHTML = `<b>תצוגת הדפסה:</b> זה בדיוק הקובץ שיורד. המשטח הכהה הוא משטח המדפסת, 256 × 256 מ"מ. בצבע אחד, כמו שיודפס.`;
     $('scaleKey').innerHTML = `במטרים: ${fmt(w)} × ${fmt(d)}, גובה ${fmt(h)}. ${item.measured ? 'לפי מידות הבניין' : 'המידות הן הערכה'}. הפס הכהה: ${info.bar.len} מ'. הדמות: 1.75 מ'.`;
   }
-  const pl = buildPlate(item.type, dna, 0, state.long);
+  const pl = plateFor(item.type, dna, state.long, item.dna);
   $('stlMine').disabled = !changed;
   $('stlMine').textContent = changed ? `הורדה: עם השינויים שלי, 1:${pl.ratio}` : 'הזיזו מכוון כדי ליצור גרסה משלכם';
   $('stlOrig').textContent = `הורדת קובץ ההדפסה: המקור`;
   const sz = pl.plates[0].size;
-  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : 'ממלא את המדפסת'}: 1:${pl.ratio}.</b> <b>קובץ אחד עם כל החלקים</b>: ${pl.hasRoof ? 'הגוף, הגג לצידו,' : 'המודל'} פיתוח השטח ואדם בגובה ${pl.person} מ"מ. גודל: ${sz[0]} × ${sz[1]} מ"מ, גובה ${sz[2]}. שטח: <b>${pl.area} סמ"ר</b>. קיר של 20 ס"מ יוצא ${pl.wall} מ"מ. ${pl.hasRoof ? '' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}${state.long === 180 && pl.ratio > 600 ? ' <b>בניין גדול: בגודל החסכוני הפרטים דקים מדי. מומלץ להדפיס בגודל המלא.</b>' : ''}`;
+  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : state.long ? 'ממלא את המדפסת' : 'אחיד למשפחת ' + familyOf(item.type, item.dna).name}: 1:${pl.ratio}.</b>${pl.fits ? '' : ' <b>אחרי השינוי במכוונים המודל כבר לא נכנס למדפסת בקנה המידה הזה.</b>'} <b>קובץ אחד עם כל החלקים</b>: ${pl.loose > 1 ? 'הקרקע, הקופסה והגג, זה לצד זה,' : pl.hasRoof ? 'הגוף, הגג לצידו,' : 'המודל'} פיתוח השטח ואדם בגובה ${pl.person} מ"מ. גודל: ${sz[0]} × ${sz[1]} מ"מ, גובה ${sz[2]}. שטח: <b>${pl.area} סמ"ר</b>. קיר של 20 ס"מ יוצא ${pl.wall} מ"מ. ${pl.hasRoof ? '' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}${state.long === 180 && pl.ratio > 600 ? ' <b>בניין גדול: בגודל החסכוני הפרטים דקים מדי. מומלץ להדפיס בגודל המלא.</b>' : ''}`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
   if (state.mode === 'model') history.replaceState(null, '', '?' + p);
@@ -446,6 +446,7 @@ $('liftBtn').onclick = () => {
   controls.autoRotate = false;
   rebuild();
   update();
+  if (info.hasMid) fit(); // שלושה חלקים זה לצד זה: מרחיקים את המצלמה כדי שכולם ייכנסו
   // מבט מלמעלה כשהגג מורם, כדי שהפנים ייראו
   const d = camera.position.distanceTo(controls.target), up = state.lift ? 0.78 : 0.42, side = Math.sqrt((1 - up * up) / 2);
   camera.position.set(controls.target.x + d * side, controls.target.y + d * up, controls.target.z + d * side);
@@ -459,7 +460,7 @@ $('printBtn').onclick = () => {
   update();
 };
 function saveStl(e, dna, tag, long) {
-  const pl = buildPlate(e.type, dna, 0, long), x = pl.plates[0], a = document.createElement('a');
+  const pl = plateFor(e.type, dna, long, e.dna), x = pl.plates[0], a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
   a.download = `${(e.titleEn || e.id).replace(/[^A-Za-z0-9]+/g, '-')}${tag}_1to${pl.ratio}.stl`;
   a.click();
