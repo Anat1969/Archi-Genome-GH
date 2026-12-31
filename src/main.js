@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DIALS, LIBRARY, byId, similarity, nearest, ENTRIES, PAIRS } from './data.js';
 import { prepare } from './scale.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildGeometry, toSTL, plateFor, familyOf } from './genome.js';
 
 const $ = (id) => document.getElementById(id);
@@ -67,7 +68,8 @@ const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), dark);
 head.position.y = 1.62;
 figure.add(body, head);
 const bar = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), dark);
-lab.add(mesh, figure, bar, bedMesh);
+const bedMesh2 = bedMesh.clone(); // מגש שני, כשהחלקים הנפרדים מודפסים בנפרד
+lab.add(mesh, figure, bar, bedMesh, bedMesh2);
 scene.add(lab);
 let info = null;
 
@@ -83,11 +85,14 @@ function rebuild(refit = false) {
   mesh.material = pv ? plastic : material;
   figure.visible = bar.visible = !pv;
   bedMesh.visible = pv;
+  bedMesh2.visible = false;
   $('printBtn').classList.toggle('on', pv);
   if (pv) { // בדיוק הגאומטריה של קובץ ההדפסה, במילימטרים, ממורכזת על המשטח
-    const pl = plateFor(state.item.type, state.dna, state.long, state.item.dna), g = pl.plates[0].geo, bb = g.boundingBox;
-    g.translate(-(bb.max.x + bb.min.x) / 2, 0, -(bb.max.z + bb.min.z) / 2);
+    const pl = plateFor(state.item.type, state.dna, state.long, state.item.dna), two = pl.plates.length > 1;
+    const centre = (q, dx) => { const bb = q.boundingBox; q.translate(dx - (bb.max.x + bb.min.x) / 2, 0, -(bb.max.z + bb.min.z) / 2); return q; };
+    const g = two ? mergeGeometries([centre(pl.plates[0].geo, -138), centre(pl.plates[1].geo, 138)]) : centre(pl.plates[0].geo, 0);
     g.computeBoundingBox();
+    bedMesh.position.x = two ? -138 : 0; bedMesh2.position.x = 138; bedMesh2.visible = two;
     info = { ...buildGeometry(state.item.type, state.dna, state.item.color), geo: g, plate: pl };
     $('liftBtn').hidden = true;
     mesh.geometry.dispose();
@@ -114,7 +119,7 @@ function rebuild(refit = false) {
 }
 function fit() {
   const size = info.geo.boundingBox.getSize(new THREE.Vector3());
-  if (state.printView) size.set(256, size.y, 256);
+  if (state.printView) size.set(bedMesh2.visible ? 532 : 256, size.y, 256);
   const k = 20 / Math.max(size.x, size.z, size.y * 1.2);
   lab.scale.setScalar(k);
   controls.target.set(0, size.y * k * 0.42, 0);
@@ -426,7 +431,7 @@ function update() {
         ? `שינית <b>${changed}</b> מכוונים, ועדיין נשארת אצל <b>${item.name}</b> (${self}% דמיון למקור).`
         : `שינית <b>${changed}</b> מכוונים, והתקרבת אל <b>${near.item.name}</b> (${near.s}%). למקור נשארו ${self}%.`;
     const [w, d, h] = info.dims;
-    if (state.printView) $('status').innerHTML = `<b>תצוגת הדפסה:</b> זה בדיוק הקובץ שיורד. המשטח הכהה הוא משטח המדפסת, 256 × 256 מ"מ. בצבע אחד, כמו שיודפס.`;
+    if (state.printView) $('status').innerHTML = `<b>תצוגת הדפסה:</b> זה בדיוק הקובץ שיורד. כל משטח כהה הוא משטח המדפסת, 256 × 256 מ"מ. בצבע אחד, כמו שיודפס.`;
     $('scaleKey').innerHTML = `במטרים: ${fmt(w)} × ${fmt(d)}, גובה ${fmt(h)}. ${item.measured ? 'לפי מידות הבניין' : 'המידות הן הערכה'}. הפס הכהה: ${info.bar.len} מ'. הדמות: 1.75 מ'.`;
   }
   const pl = plateFor(item.type, dna, state.long, item.dna);
@@ -434,7 +439,7 @@ function update() {
   $('stlMine').textContent = changed ? `הורדה: עם השינויים שלי, 1:${pl.ratio}` : 'הזיזו מכוון כדי ליצור גרסה משלכם';
   $('stlOrig').textContent = `הורדת קובץ ההדפסה: המקור`;
   const sz = pl.plates[0].size;
-  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : state.long ? 'ממלא את המדפסת' : 'אחיד למשפחת ' + familyOf(item.type, item.dna).name}: 1:${pl.ratio}.</b>${pl.fits ? '' : ' <b>אחרי השינוי במכוונים המודל כבר לא נכנס למדפסת בקנה המידה הזה.</b>'} <b>קובץ אחד עם כל החלקים</b>: ${pl.loose > 1 ? 'הקרקע, הקופסה והגג, זה לצד זה,' : pl.hasRoof ? 'הגוף, הגג לצידו,' : 'המודל'} פיתוח השטח ואדם בגובה ${pl.person} מ"מ. גודל: ${sz[0]} × ${sz[1]} מ"מ, גובה ${sz[2]}. שטח: <b>${pl.area} סמ"ר</b>. קיר של 20 ס"מ יוצא ${pl.wall} מ"מ. ${pl.hasRoof ? '' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}${state.long === 180 && pl.ratio > 600 ? ' <b>בניין גדול: בגודל החסכוני הפרטים דקים מדי. מומלץ להדפיס בגודל המלא.</b>' : ''}`;
+  $('printInfo').innerHTML = `<b>${state.long === 180 ? 'חסכוני' : state.long ? 'ממלא את המדפסת' : 'אחיד למשפחת ' + familyOf(item.type, item.dna).name}: 1:${pl.ratio}.</b>${pl.fits ? '' : ' <b>אחרי השינוי במכוונים המודל כבר לא נכנס למדפסת בקנה המידה הזה.</b>'} <b>${pl.plates.length > 1 ? 'שני מגשים, שני קבצים: הגוף באחד, ושאר החלקים בשני' : 'קובץ אחד עם כל החלקים'}</b>: ${pl.loose > 1 ? (pl.loose + 1) + ' חלקים שמתלבשים זה על זה, מונחים זה לצד זה,' : pl.hasRoof ? 'הגוף, הגג לצידו,' : 'המודל'} פיתוח השטח ואדם בגובה ${pl.person} מ"מ. גודל: ${sz[0]} × ${sz[1]} מ"מ, גובה ${sz[2]}. שטח: <b>${pl.area} סמ"ר</b>. קיר של 20 ס"מ יוצא ${pl.wall} מ"מ. ${pl.hasRoof ? '' : '<b>המודל הזה עדיין גוש אטום, בלי פנים.</b>'}${state.long === 180 && pl.ratio > 600 ? ' <b>בניין גדול: בגודל החסכוני הפרטים דקים מדי. מומלץ להדפיס בגודל המלא.</b>' : ''}`;
   const p = new URLSearchParams({ g: item.id === 'photo' ? nearest(dna).item.id : item.id, d: dna.join('.') });
   if (item.key) p.set('p', item.key);
   if (state.mode === 'model') history.replaceState(null, '', '?' + p);
@@ -460,11 +465,14 @@ $('printBtn').onclick = () => {
   update();
 };
 function saveStl(e, dna, tag, long) {
-  const pl = plateFor(e.type, dna, long, e.dna), x = pl.plates[0], a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
-  a.download = `${(e.titleEn || e.id).replace(/[^A-Za-z0-9]+/g, '-')}${tag}_1to${pl.ratio}.stl`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const pl = plateFor(e.type, dna, long, e.dna);
+  pl.plates.forEach((x, i) => setTimeout(() => { // בשני מגשים יורדים שני קבצים, זה אחר זה
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
+    a.download = `${(e.titleEn || e.id).replace(/[^A-Za-z0-9]+/g, '-')}${tag}_1to${pl.ratio}${pl.plates.length > 1 ? `_plate${i + 1}of${pl.plates.length}` : ''}.stl`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, i * 600));
 }
 function download(dna, tag) {
   return saveStl(state.item, dna, tag === 'mine' ? '_mine' : '', state.long);
