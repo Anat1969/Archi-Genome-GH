@@ -81,9 +81,16 @@ for (const it of ALL.filter((x) => x.key && buildGeometry(x.type, x.dna, '#aaa')
 const cm3 = (geo) => { const dv = new DataView(toSTL(geo, 0, 1).buffer), n = dv.getUint32(80, true); let vol = 0; for (let i = 0; i < n; i++) { const o = 84 + i * 50 + 12, q = []; for (let k = 0; k < 9; k++) q.push(dv.getFloat32(o + k * 4, true)); vol += (q[0] * (q[4] * q[8] - q[5] * q[7]) - q[1] * (q[3] * q[8] - q[5] * q[6]) + q[2] * (q[3] * q[7] - q[4] * q[6])) / 6; } return Math.abs(vol) / 1000; };
 // משפחות קנה מידה: כל מודל נכנס למדפסת בקנה המידה של המשפחה שלו, וקנה המידה של משפחה לא קטן מהנדרש.
 {
-  const own = ENTRIES.map((e) => ({ e, r: buildPlate(e.type, e.dna, 0, 250).ratio, f: familyOf(e.type, e.dna) }));
+  const own = ENTRIES.map((e) => ({ e, r: buildPlate(e.type, e.dna, 0, 250).two, f: familyOf(e.type, e.dna) }));
   for (const { e, r, f } of own) { assert.ok(r <= f.ratio, `${e.titleEn}: צריך 1:${r}, והמשפחה היא 1:${f.ratio}`); assert.ok(plateFor(e.type, e.dna, 0).fits, `${e.titleEn}: לא נכנס למדפסת בקנה המידה של המשפחה`); }
   for (const f of FAMILIES) { const m = Math.max(...own.filter((x) => x.f === f).map((x) => x.r)); assert.ok(m > f.ratio * 0.9, `משפחת ${f.name}: קנה המידה 1:${f.ratio} קטן מדי, הבניין הגדול צריך רק 1:${m}`); }
+}
+// בתים שלוחים או מורמים מודפסים בחלקים שטוחים שמתלבשים זה על זה, ולא עם לוחות שתלויים באוויר. מספר החלקים הנפרדים נשמר כאן.
+for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3]]) {
+  const e = ENTRIES.find((x) => x.titleEn === name), f = plateFor(e.type, e.dna, 0);
+  assert.equal(buildPlate(e.type, e.dna, 0, 180).loose, n, `${name}: מספר החלקים הנפרדים השתנה`);
+  assert.equal(buildPlate(e.type, e.dna, 0, 180).plates.length, 1, `${name}: בגודל החסכוני הכול בקובץ אחד`);
+  assert.ok(f.fits && f.plates.every((p) => Math.abs(p.geo.boundingBox.min.y) < 1e-6), `${name}: כל מגש בקנה המידה האחיד נכנס למדפסת ומונח על המשטח`);
 }
 // וילה סבואה בשלושה חלקים: הקרקע והעמודים, הקופסה והגג. הקופסה לא מרחפת מעל העמודים בקובץ ההדפסה, אלא מודפסת על תחתית שטוחה.
 {

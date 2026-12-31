@@ -23,17 +23,24 @@ export function farnsworth(b) {
   // --- המרפסת התחתונה: מישור שני, נמוך ומוסט ---
   const tx = -22 - slide, tz1 = 29.4, tz2 = 52.05;
   box(tx, tx + 55.25, tz1, tz2, -ts, 0, 'white');
+  for (const z of [tz1 + 1, tz1 + 7.9, tz1 + 14.5, tz2 - 1.5]) box(tx + 1, tx + 54.25, z, z + 0.5, GR, -ts, 'white'); // צלעות נסוגות מתחת למרפסת: הלוח נמתח ביניהן ולא תלוי באוויר
   for (const x of [tx + 5.63, tx + 27.63, tx + 49.63]) box(x - cw / 2, x + cw / 2, tz2, tz2 + cw, GR, 0, 'metal');
   box(tx + 5.63 - cw / 2, tx + 5.63 + cw / 2, tz1 - cw, tz1, GR, 0, 'metal');
   // --- שני גרמי המדרגות: מהאחו אל המרפסת, ומהמרפסת אל הבית ---
   const sx1 = 10.64, sx2 = 22.66;
   for (let i = 0; i < 4; i++) box(sx1, sx2, tz2 + (4.72 * (3 - i)) / 4, tz2 + (4.72 * (4 - i)) / 4, GR, GR + ((i + 1) * -GR) / 5, 'white');
-  for (let i = 0; i < 5; i++) box(sx1, sx2, D + (7.17 * (4 - i)) / 5, D + (7.17 * (5 - i)) / 5, 0, ((i + 1) * F) / 6, 'white');
+  for (let i = 0; i < 5; i++) box(sx1, sx2, D + 0.25 + (6.92 * (4 - i)) / 5, D + 0.25 + (6.92 * (5 - i)) / 5, 0, ((i + 1) * F) / 6, 'white');
 
   // --- הבית: לוח רצפה אחד, נישא על שמונה עמודים שעומדים מחוץ לו ---
-  box(0, L, 0, D, F - ts, F, 'white');
-  for (const x of cols) for (const z of [-cw, D]) box(x - cw / 2, x + cw / 2, z, z + cw, GR, top, 'metal');
+  // להדפסה הבית הוא חלק נפרד, שמודפס על לוח הרצפה השטוח ומונח על בדלי העמודים שבקרקע. כך המרווח שמתחתיו נשאר נקי, בלי תמיכות.
+  for (const x of cols) for (const z of [-cw, D]) box(x - cw / 2, x + cw / 2, z, z + cw, GR, F - ts, 'metal');
+  box(50.3, 54.7, 9.2, 11.4, F - ts, F, 'metal'); // ראש פיר התשתיות עולה דרך הרצפה אל תוך הליבה, ומיישב את הבית במקומו
+  b.cur = 'mid';
+  b.prism([[0, 0], [L, 0], [L, D], [0, D]].map(([x, z]) => [P(x), Q(z)]), H(F - ts), ts * FT, 'white', [[[50.05, 8.95], [54.95, 8.95], [54.95, 11.65], [50.05, 11.65]].map(([x, z]) => [P(x), Q(z)])]);
+  for (const x of cols) for (const z of [-cw, D]) box(x - cw / 2, x + cw / 2, z, z + cw, F - ts, top, 'metal');
+  b.cur = 'body';
   b.cyl(P(52.5), H(GR), Q(10.3), 1.4 * FT, (F - ts - GR) * FT, 'metal', { seg: 16 }); // פיר התשתיות, החיבור היחיד לקרקע
+  b.cur = 'mid';
   // הזכוכית: מרצפה עד תקרה, בכל ההיקף. פתח קטן יותר מוסיף חלוקות.
   const k = Math.max(1, Math.round(1 + 3 * (0.95 - a))), t = 0.55, g0 = 22;
   const mull = (pts, ax, fixed) => { const all = []; for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < k; j++) all.push(pts[i] + ((pts[i + 1] - pts[i]) * j) / k); all.push(pts[pts.length - 1]);

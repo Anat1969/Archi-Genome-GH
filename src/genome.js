@@ -216,6 +216,7 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0', lift = 0) {
   if (lift) geos.forEach((g, i) => parts[i].part === 'roof' && g.translate(-(own.max.x - bb.min.x) - 2, lift * 0.3, (own.max.z - own.min.z) * 0.12));
   // חלק ביניים, כמו הקופסה של וילה סבואה, מונח בצד השני, כדי שגם הקרקע שמתחתיו תיראה
   if (lift) geos.forEach((g, i) => parts[i].part === 'mid' && g.translate(bb.max.x - own.min.x + 2, lift * 0.12, -(own.max.z - own.min.z) * 0.12));
+  if (lift) geos.forEach((g, i) => parts[i].part === 'top' && g.translate(-(own.max.x - bb.min.x) * 0.45, lift * 0.5, -(own.max.z - bb.min.z) - 2)); // הקומה העליונה מונחת מאחור
   const geo = mergeGeometries([...geos, base]);
   geos.forEach((g) => g.dispose());
   // ממרכזים במישור, ומעמידים את תחתית הבסיס על אפס.
@@ -224,7 +225,7 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0', lift = 0) {
   const hx = (bb.max.x - bb.min.x) / 2 + pad, hz = (bb.max.z - bb.min.z) / 2 + pad, top = -low + 0.001 * span;
   const barLen = NICE.filter((n) => n <= span * 0.3).pop() || 1;
   return {
-    geo, count: parts.length, hasRoof: parts.some((p) => p.part === 'roof'), hasMid: parts.some((p) => p.part === 'mid'),
+    geo, count: parts.length, hasRoof: parts.some((p) => p.part === 'roof'), hasMid: parts.some((p) => p.part === 'mid' || p.part === 'top'),
     dims: [own.max.x - own.min.x, own.max.z - own.min.z, own.max.y - Math.max(own.min.y, 0)], // מטרים: רוחב, עומק, גובה
     figure: [hx - pad * 0.5, top, hz - pad * 0.45],
     bar: { len: barLen, pos: [-hx + pad * 0.4 + barLen / 2, top, hz - pad * 0.45], t: span * 0.008 },
@@ -232,12 +233,12 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0', lift = 0) {
 }
 
 // משפחות קנה מידה: כל המודלים במשפחה מודפסים באותו קנה מידה, כדי שאפשר יהיה להשוות ביניהם ביד ולהציב אותם יחד.
-// קנה המידה של משפחה הוא הגדול ביותר שבו גם הבניין הגדול שבה נכנס למדפסת, עם כל חלקיו בקובץ אחד. בדיקה אוטומטית שומרת על כך.
-export const FAMILIES = [{ ratio: 220, name: 'בתים ומבנים קטנים' }, { ratio: 340, name: 'ביתנים ומוזיאונים' }, { ratio: 700, name: 'מבני ציבור' }, { ratio: 2050, name: 'מבני ענק' }];
+// קנה המידה של משפחה הוא הגדול ביותר שבו גם הבניין הגדול שבה נכנס למדפסת. בניין שחלקיו לא נכנסים בו למגש אחד מקבל שני מגשים. בדיקה אוטומטית שומרת על כך.
+export const FAMILIES = [{ ratio: 210, name: 'בתים ומבנים קטנים' }, { ratio: 275, name: 'ביתנים ומוזיאונים' }, { ratio: 600, name: 'מבני ציבור' }, { ratio: 1100, name: 'מבני ענק' }];
 const famMemo = new Map();
 export function familyOf(type, dna) {
   const key = type + ':' + dna.join('.');
-  if (!famMemo.has(key)) { const own = buildPlate(type, dna, 0, BED[1]).ratio; famMemo.set(key, FAMILIES.find((f) => own <= f.ratio) || FAMILIES[FAMILIES.length - 1]); }
+  if (!famMemo.has(key)) { const own = buildPlate(type, dna, 0, BED[1]).two; famMemo.set(key, FAMILIES.find((f) => own <= f.ratio) || FAMILIES[FAMILIES.length - 1]); }
   return famMemo.get(key);
 }
 // קובץ ההדפסה לפי הגודל שנבחר: צלע ארוכה במילימטרים, או אפס לקנה המידה האחיד של המשפחה (לפי הבניין המקורי, גם אחרי שינוי במכוונים)
@@ -288,7 +289,7 @@ export function buildPlate(type, dna, ratio = 0, long = BED[1]) {
   const bed = [Math.min(BED[0], long * 0.92), long, Math.min(BED[2], long)];
   const parts = buildParts(type, dna).map((p) => (p.g ? p : { ...p, g: bare(new THREE.BoxGeometry(...p.s)).applyMatrix4(p.m) }));
   const hasRoof = parts.some((p) => p.part === 'roof');
-  const LOOSE = ['mid', 'roof']; // החלקים שמונחים לצד הגוף, לפי סדר ההרכבה
+  const LOOSE = ['mid', 'roof', 'top']; // החלקים שמונחים לצד הגוף, לפי סדר ההרכבה
   const pick = (name) => mergeGeometries(parts.filter((p) => (LOOSE.includes(p.part) ? p.part : 'body') === name).map((p) => bare(p.g.clone())));
   const body = pick('body');
   body.computeBoundingBox();
@@ -304,29 +305,52 @@ export function buildPlate(type, dna, ratio = 0, long = BED[1]) {
     seat(g);
     return { g, s: g.boundingBox.getSize(new THREE.Vector3()) };
   });
-  // החלקים הנפרדים מסודרים בטור או בשורה, לצד הגוף או מאחוריו. נבחר הסידור שנותן מודל גדול יותר.
-  const n = loose.length, sum = (f) => loose.reduce((a, p) => a + f(p), 0), top = (f) => Math.max(0, ...loose.map(f));
-  const mg = 2.4 + 5 * n;
-  const need = (X, Z, Y) => Math.max((Math.min(X, Z) * 1000) / (bed[0] - mg), (Math.max(X, Z) * 1000) / (bed[1] - mg), (Y * 1000) / (bed[2] - 1.2));
-  const H = Math.max(h, top((p) => p.s.y));
-  const lay = !n ? [{ r: need(w, d, h) }] : [[1, 1], [0, 1], [1, 0], [0, 0]].map(([side, col]) => {
-    const gx = col ? top((p) => p.s.x) : sum((p) => p.s.x), gz = col ? sum((p) => p.s.z) : top((p) => p.s.z);
-    return { side, col, r: side ? need(w + gx, Math.max(d, gz), H) : need(Math.max(w, gx), d + gz, H) };
-  });
-  const best = lay.reduce((a, c) => (c.r < a.r - 1e-9 ? c : a));
+  // החלקים הנפרדים מחולקים לקבוצות, בטורים או בשורות, לצד הגוף או מאחוריו. נבחר הסידור שנותן מודל גדול יותר.
+  const n = loose.length, sum = (l, f) => l.reduce((a, p) => a + f(p), 0), top = (l, f) => Math.max(0, ...l.map(f));
+  const split = (items) => (items.length ? split(items.slice(1)).flatMap((gs) => [[[items[0]], ...gs], ...gs.map((_, i) => gs.map((g, j) => (j === i ? [items[0], ...g] : g)))]) : [[]]);
+  // קנה המידה שנדרש לסידור: לכל ציר רשימה של אורך במטרים ושוליים במילימטרים. המגש יכול להסתובב ברבע סיבוב.
+  const need = (xs, zs, Y) => {
+    const on = (l, side) => Math.max(...l.map(([m, mm]) => (m * 1000) / (side - mm)));
+    return Math.max(Math.min(Math.max(on(xs, bed[0]), on(zs, bed[1])), Math.max(on(xs, bed[1]), on(zs, bed[0]))), (Y * 1000) / (bed[2] - 1.2));
+  };
+  const hl = top(loose, (p) => p.s.y);
+  const one = [], alone = []; // כל החלקים על מגש אחד, או החלקים הנפרדים על מגש משלהם
+  if (!n) one.push({ r: need([[w, 2.4]], [[d, 2.4]], h) });
+  else for (const gs of split(loose)) for (const col of [1, 0]) {
+    const lx = col ? gs.length : top(gs, (g) => g.length), lz = col ? top(gs, (g) => g.length) : gs.length;
+    const gx = col ? sum(gs, (g) => top(g, (p) => p.s.x)) : top(gs, (g) => sum(g, (p) => p.s.x));
+    const gz = col ? top(gs, (g) => sum(g, (p) => p.s.z)) : sum(gs, (g) => top(g, (p) => p.s.z));
+    one.push({ gs, col, side: 1, r: need([[w + gx, 2.4 + 5 * lx]], [[d, 2.4], [gz, 5 * (lz - 1)]], Math.max(h, hl)) });
+    one.push({ gs, col, side: 0, r: need([[w, 2.4], [gx, 5 * (lx - 1)]], [[d + gz, 2.4 + 5 * lz]], Math.max(h, hl)) });
+    alone.push({ gs, col, r: need([[gx, 5 * (lx - 1)]], [[gz, 5 * (lz - 1)]], hl) });
+  }
+  const pickBest = (l) => l.reduce((a, c) => (c.r < a.r - 1e-9 ? c : a));
+  const best = pickBest(one), bestAlone = n ? pickBest(alone) : null;
+  const two = Math.ceil(n ? Math.max(need([[w, 2.4]], [[d, 2.4]], h), bestAlone.r) : best.r); // קנה המידה המרבי כשהחלקים הנפרדים על מגש שני
   if (!ratio) ratio = Math.ceil(best.r);
+  const twoPlates = n > 0 && ratio < Math.ceil(best.r); // בקנה מידה קבוע שגדול מדי למגש אחד: הגוף במגש אחד, ושאר החלקים בשני
   const k = 1000 / ratio, t = 1.2 / k, gap = 5 / k; // לוח בעובי 1.2 מ"מ: שש שכבות, מספיק לקשיחות
   const base = bare(new THREE.BoxGeometry(w + 2 * t, t - low, d + 2 * t));
   base.translate(bb.min.x + w / 2, (low - t) / 2, (bb.max.z + bb.min.z) / 2);
-  let all = seat(mergeGeometries([body, person, base]));
+  let all = seat(mergeGeometries([body, person, base])), rest = null;
   if (n) {
-    let ox = best.side ? all.boundingBox.max.x + gap : 0, oz = best.side ? 0 : all.boundingBox.max.z + gap;
-    for (const p of loose) { p.g.translate(ox, 0, oz); best.col ? (oz += p.s.z + gap) : (ox += p.s.x + gap); }
-    all = seat(mergeGeometries([all, ...loose.map((p) => p.g)]));
+    const L = twoPlates ? bestAlone : best;
+    let ox = twoPlates ? 0 : L.side ? all.boundingBox.max.x + gap : 0, oz = twoPlates ? 0 : L.side ? 0 : all.boundingBox.max.z + gap;
+    for (const g of L.gs) { // טור: החלקים זה מאחורי זה, והקבוצות זו לצד זו. שורה: להפך.
+      let u = 0;
+      for (const p of g) { L.col ? p.g.translate(ox, 0, oz + u) : p.g.translate(ox + u, 0, oz); u += (L.col ? p.s.z : p.s.x) + gap; }
+      L.col ? (ox += top(g, (p) => p.s.x) + gap) : (oz += top(g, (p) => p.s.z) + gap);
+    }
+    if (twoPlates) rest = seat(mergeGeometries(loose.map((p) => p.g)));
+    else all = seat(mergeGeometries([all, ...loose.map((p) => p.g)]));
   }
-  all.scale(k, k, k);
-  all.computeBoundingBox();
-  const s = all.boundingBox.getSize(new THREE.Vector3()), size = [s.x, s.z, s.y].map((n) => Math.round(n));
-  const plates = [{ geo: all, name: hasRoof ? 'kit' : 'model', size, fits: inBed(s) }];
-  return { plates, ratio, hasRoof, loose: n, fits: plates[0].fits, wall: Math.round(0.2 * k * 10) / 10, area: Math.round((size[0] * size[1]) / 100), person: Math.round(1750 / ratio) };
+  const plates = [all, rest].filter(Boolean).map((geo, i) => {
+    geo.scale(k, k, k);
+    geo.computeBoundingBox();
+    const s = geo.boundingBox.getSize(new THREE.Vector3());
+    return { geo, name: i ? 'parts' : hasRoof ? 'kit' : 'model', size: [s.x, s.z, s.y].map((v) => Math.round(v)), fits: inBed(s) };
+  });
+  const size = plates[0].size;
+  return { plates, ratio, two, hasRoof, loose: n, fits: plates.every((p) => p.fits), wall: Math.round(0.2 * k * 10) / 10, area: Math.round(plates.reduce((a, p) => a + p.size[0] * p.size[1], 0) / 100), person: Math.round(1750 / ratio) };
 }
+
