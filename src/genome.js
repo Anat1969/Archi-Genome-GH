@@ -214,6 +214,8 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0', lift = 0) {
   paint(base, palette.base);
   // הגג מונח בצד, מעט מעל הקרקע, כדי שהפנים ייראו מלמעלה
   if (lift) geos.forEach((g, i) => parts[i].part === 'roof' && g.translate(-(own.max.x - bb.min.x) - 2, lift * 0.3, (own.max.z - own.min.z) * 0.12));
+  // חלק ביניים, כמו הקופסה של וילה סבואה, מונח בצד השני, כדי שגם הקרקע שמתחתיו תיראה
+  if (lift) geos.forEach((g, i) => parts[i].part === 'mid' && g.translate(bb.max.x - own.min.x + 2, lift * 0.12, -(own.max.z - own.min.z) * 0.12));
   const geo = mergeGeometries([...geos, base]);
   geos.forEach((g) => g.dispose());
   // ממרכזים במישור, ומעמידים את תחתית הבסיס על אפס.
@@ -222,12 +224,24 @@ export function buildGeometry(type, dna, matColor = '#b0b0b0', lift = 0) {
   const hx = (bb.max.x - bb.min.x) / 2 + pad, hz = (bb.max.z - bb.min.z) / 2 + pad, top = -low + 0.001 * span;
   const barLen = NICE.filter((n) => n <= span * 0.3).pop() || 1;
   return {
-    geo, count: parts.length, hasRoof: parts.some((p) => p.part === 'roof'),
+    geo, count: parts.length, hasRoof: parts.some((p) => p.part === 'roof'), hasMid: parts.some((p) => p.part === 'mid'),
     dims: [own.max.x - own.min.x, own.max.z - own.min.z, own.max.y - Math.max(own.min.y, 0)], // מטרים: רוחב, עומק, גובה
     figure: [hx - pad * 0.5, top, hz - pad * 0.45],
     bar: { len: barLen, pos: [-hx + pad * 0.4 + barLen / 2, top, hz - pad * 0.45], t: span * 0.008 },
   };
 }
+
+// משפחות קנה מידה: כל המודלים במשפחה מודפסים באותו קנה מידה, כדי שאפשר יהיה להשוות ביניהם ביד ולהציב אותם יחד.
+// קנה המידה של משפחה הוא הגדול ביותר שבו גם הבניין הגדול שבה נכנס למדפסת, עם כל חלקיו בקובץ אחד. בדיקה אוטומטית שומרת על כך.
+export const FAMILIES = [{ ratio: 220, name: 'בתים ומבנים קטנים' }, { ratio: 340, name: 'ביתנים ומוזיאונים' }, { ratio: 700, name: 'מבני ציבור' }, { ratio: 2050, name: 'מבני ענק' }];
+const famMemo = new Map();
+export function familyOf(type, dna) {
+  const key = type + ':' + dna.join('.');
+  if (!famMemo.has(key)) { const own = buildPlate(type, dna, 0, BED[1]).ratio; famMemo.set(key, FAMILIES.find((f) => own <= f.ratio) || FAMILIES[FAMILIES.length - 1]); }
+  return famMemo.get(key);
+}
+// קובץ ההדפסה לפי הגודל שנבחר: צלע ארוכה במילימטרים, או אפס לקנה המידה האחיד של המשפחה (לפי הבניין המקורי, גם אחרי שינוי במכוונים)
+export const plateFor = (type, dna, long, base = dna) => (long ? buildPlate(type, dna, 0, long) : buildPlate(type, dna, familyOf(type, base).ratio, BED[1]));
 
 function paint(g, color) {
   const n = g.attributes.position.count;
@@ -274,40 +288,45 @@ export function buildPlate(type, dna, ratio = 0, long = BED[1]) {
   const bed = [Math.min(BED[0], long * 0.92), long, Math.min(BED[2], long)];
   const parts = buildParts(type, dna).map((p) => (p.g ? p : { ...p, g: bare(new THREE.BoxGeometry(...p.s)).applyMatrix4(p.m) }));
   const hasRoof = parts.some((p) => p.part === 'roof');
-  const pick = (roof) => mergeGeometries(parts.filter((p) => (p.part === 'roof') === roof).map((p) => bare(p.g.clone())));
-  const body = pick(false);
+  const LOOSE = ['mid', 'roof']; // החלקים שמונחים לצד הגוף, לפי סדר ההרכבה
+  const pick = (name) => mergeGeometries(parts.filter((p) => (LOOSE.includes(p.part) ? p.part : 'body') === name).map((p) => bare(p.g.clone())));
+  const body = pick('body');
   body.computeBoundingBox();
   const bb = body.boundingBox, strip = 1.3, low = Math.min(bb.min.y, 0);
   const w = bb.max.x - bb.min.x + strip, d = bb.max.z - bb.min.z, h = bb.max.y - low;
   // האדם עומד על רצועה צרה בשולי הלוח, כך שהוא לא נבלע בבניין
   const person = mergeGeometries([bare(new THREE.CylinderGeometry(0.13, 0.21, 1.45, 10)).translate(0, 0.725, 0), bare(new THREE.SphereGeometry(0.16, 10, 8)).translate(0, 1.6, 0)]);
   person.translate(bb.max.x + strip / 2, 0, bb.max.z - Math.min(1, d / 3));
-  let roof = null, rs = null;
-  if (hasRoof) {
-    roof = pick(true);
-    if (!parts.some((p) => p.up)) roof.rotateZ(Math.PI); // גג עם שקע מודפס הפוך; גג שנושא קירות מודפס כמו שהוא
-    roof.computeBoundingBox();
-    rs = roof.boundingBox.getSize(new THREE.Vector3());
-  }
-  // שני סידורים אפשריים לגג, לצד הגוף או מאחוריו. נבחר זה שנותן מודל גדול יותר.
-  const mg = 2.4 + (roof ? 5 : 0);
+  const seat = (g) => { g.computeBoundingBox(); const b = g.boundingBox; g.translate(-b.min.x, -b.min.y, -b.min.z); g.computeBoundingBox(); return g; };
+  const loose = LOOSE.filter((n) => parts.some((p) => p.part === n)).map((n) => {
+    const g = pick(n);
+    if (n === 'roof' && !parts.some((p) => p.up)) g.rotateZ(Math.PI); // גג עם שקע מודפס הפוך; גג שנושא קירות מודפס כמו שהוא
+    seat(g);
+    return { g, s: g.boundingBox.getSize(new THREE.Vector3()) };
+  });
+  // החלקים הנפרדים מסודרים בטור או בשורה, לצד הגוף או מאחוריו. נבחר הסידור שנותן מודל גדול יותר.
+  const n = loose.length, sum = (f) => loose.reduce((a, p) => a + f(p), 0), top = (f) => Math.max(0, ...loose.map(f));
+  const mg = 2.4 + 5 * n;
   const need = (X, Z, Y) => Math.max((Math.min(X, Z) * 1000) / (bed[0] - mg), (Math.max(X, Z) * 1000) / (bed[1] - mg), (Y * 1000) / (bed[2] - 1.2));
-  const side = roof ? need(w + rs.x, Math.max(d, rs.z), Math.max(h, rs.y)) : need(w, d, h);
-  const back = roof ? need(Math.max(w, rs.x), d + rs.z, Math.max(h, rs.y)) : Infinity;
-  if (!ratio) ratio = Math.ceil(Math.min(side, back));
+  const H = Math.max(h, top((p) => p.s.y));
+  const lay = !n ? [{ r: need(w, d, h) }] : [[1, 1], [0, 1], [1, 0], [0, 0]].map(([side, col]) => {
+    const gx = col ? top((p) => p.s.x) : sum((p) => p.s.x), gz = col ? sum((p) => p.s.z) : top((p) => p.s.z);
+    return { side, col, r: side ? need(w + gx, Math.max(d, gz), H) : need(Math.max(w, gx), d + gz, H) };
+  });
+  const best = lay.reduce((a, c) => (c.r < a.r - 1e-9 ? c : a));
+  if (!ratio) ratio = Math.ceil(best.r);
   const k = 1000 / ratio, t = 1.2 / k, gap = 5 / k; // לוח בעובי 1.2 מ"מ: שש שכבות, מספיק לקשיחות
   const base = bare(new THREE.BoxGeometry(w + 2 * t, t - low, d + 2 * t));
   base.translate(bb.min.x + w / 2, (low - t) / 2, (bb.max.z + bb.min.z) / 2);
-  const seat = (g) => { g.computeBoundingBox(); const b = g.boundingBox; g.translate(-b.min.x, -b.min.y, -b.min.z); g.computeBoundingBox(); return g; };
   let all = seat(mergeGeometries([body, person, base]));
-  if (roof) {
-    seat(roof);
-    side <= back ? roof.translate(all.boundingBox.max.x + gap, 0, 0) : roof.translate(0, 0, all.boundingBox.max.z + gap);
-    all = seat(mergeGeometries([all, roof]));
+  if (n) {
+    let ox = best.side ? all.boundingBox.max.x + gap : 0, oz = best.side ? 0 : all.boundingBox.max.z + gap;
+    for (const p of loose) { p.g.translate(ox, 0, oz); best.col ? (oz += p.s.z + gap) : (ox += p.s.x + gap); }
+    all = seat(mergeGeometries([all, ...loose.map((p) => p.g)]));
   }
   all.scale(k, k, k);
   all.computeBoundingBox();
   const s = all.boundingBox.getSize(new THREE.Vector3()), size = [s.x, s.z, s.y].map((n) => Math.round(n));
   const plates = [{ geo: all, name: hasRoof ? 'kit' : 'model', size, fits: inBed(s) }];
-  return { plates, ratio, hasRoof, fits: plates[0].fits, wall: Math.round(0.2 * k * 10) / 10, area: Math.round((size[0] * size[1]) / 100), person: Math.round(1750 / ratio) };
+  return { plates, ratio, hasRoof, loose: n, fits: plates[0].fits, wall: Math.round(0.2 * k * 10) / 10, area: Math.round((size[0] * size[1]) / 100), person: Math.round(1750 / ratio) };
 }
