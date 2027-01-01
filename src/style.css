@@ -323,3 +323,13 @@ body.compare .cmpPhoto:not([hidden]) { display: block; }
 .tools .kindBtn.on { background: var(--k); color: #fff; }
 .tools #cmpPairs button.on { background: var(--ink); }
 #atlasList h3 .ic { width: 18px; height: 18px; }
+
+/* סידור הטבלה, ונימוק הבחירה באב הטיפוס */
+.psort { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 13px; color: var(--mute); }
+.psort button { font: inherit; font-size: 13px; border: 0; color: #1f1f1f; box-shadow: none; background: var(--soft); padding: 6px 12px; cursor: pointer; transition: background .15s, transform .15s; }
+.psort button:hover { transform: translateY(-1px); }
+.psort button[aria-pressed="true"] { background: #1f1f1f; color: #fff; font-weight: 700; }
+.ptab .grp td { border-inline-start: 4px solid #1f1f1f; }
+.why { margin-top: 6px; font-size: 12px; line-height: 1.45; }
+.why summary { cursor: pointer; color: var(--mute); }
+.why[open] summary { margin-bottom: 4px; }
