@@ -20,7 +20,7 @@ export function atlasHtml(date) {
       <table><tr><th>מכוון</th><th>${p.A.label}</th><th>${p.B.label}</th><th>פער</th></tr>
       ${DIALS.map((d, i) => `<tr><td><b>${d.name}</b></td><td>${p.A.dna[i]}</td><td>${p.B.dna[i]}</td><td>${Math.abs(p.A.dna[i] - p.B.dna[i])}</td></tr>`).join('')}
       <tr><td colspan="3"><b>דמיון בין שני הגנומים</b></td><td><b>${similarity(p.A.dna, p.B.dna)}%</b></td></tr></table>
-      <p class="story"><b>פרשנות:</b> ${p.story}</p>`).join('');
+      <p class="story"><b>פרשנות:</b> ${p.story}</p>${p.points ? `<table><tr><th></th><th>${p.A.label}</th><th>${p.B.label}</th></tr>${p.points.map(([k, x, y]) => `<tr><td><b>${k}</b></td><td>${x}</td><td>${y}</td></tr>`).join('')}</table>` : ''}`).join('');
   }).join('');
   return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>ארכי־גנום: תיק ההשוואות</title><style>
     body{font-family:Heebo,Arial,sans-serif;direction:rtl;max-width:780px;margin:30px auto;padding:0 20px;line-height:1.6;color:#111}

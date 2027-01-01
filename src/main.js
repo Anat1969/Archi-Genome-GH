@@ -17,7 +17,7 @@ const fmt = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 // ---------- מצב ----------
 const q = new URLSearchParams(location.search);
 const state = { item: byId(q.get('g')), dna: null, mm: +q.get('mm') || 100, mode: ['gallery', 'compare', 'prints'].includes(q.get('v')) ? q.get('v') : q.get('v') === 'table' ? 'gallery' : 'model',
-  sort: 'size', cmp: [q.get('a') || 'ando:light', q.get('b') || 'kahn'], sameScale: false, kind: 'evo', long: 180, lift: false, uid: '' };
+  sort: 'size', cmp: [q.get('a') || '', q.get('b') || ''], cm: 'ready', sameScale: false, kind: '', long: 180, lift: false, uid: '' };
 const fromUrl = (q.get('d') || '').split('.').map(Number);
 state.dna = fromUrl.length === 4 && fromUrl.every((n) => n >= 0 && n <= 100) ? fromUrl : [...state.item.dna];
 
@@ -139,6 +139,7 @@ scene.add(stage);
 const CELL = 12, ROW = 27;
 const plateMat = new THREE.MeshStandardMaterial({ color: '#f1f0ec', roughness: 1 });
 const byUid = (uid) => ENTRIES.find((e) => e.uid === uid) || ENTRIES[0];
+const hasUid = (uid) => ENTRIES.find((e) => e.uid === uid); // בלי ברירת מחדל: בחירה ריקה נשארת ריקה
 const SORTS = [['size', 'גודל'], [0, 'נפח'], [1, 'פתח'], [2, 'אור'], [3, 'חומריות']];
 const sortVal = (e, k) => (k === 'size' ? Math.max(...e.dims) : e.dna[k]);
 let need = { w: 60, h: 40 }, tags = [];
@@ -239,7 +240,9 @@ const WORD = (d) => (d <= 10 ? 'זהה' : d <= 30 ? 'קרוב' : 'מנוגד');
 const pole = (i, n) => (n >= 60 ? DIALS[i].high : n <= 40 ? DIALS[i].low : 'באמצע');
 function layoutCompare() {
   clearStage();
-  const A = byUid(state.cmp[0]), B = byUid(state.cmp[1]);
+  const A = hasUid(state.cmp[0]), B = hasUid(state.cmp[1]);
+  if (!A || !B) return emptyCompare();
+  $('cmpBox').hidden = false;
   const span = (e) => Math.max(e.box[0], e.box[1], e.box[2] * 1.15);
   const same = state.sameScale, big = Math.max(span(A), span(B));
   [A, B].forEach((e, i) => {
@@ -262,16 +265,39 @@ function layoutCompare() {
   const shared = diffs.filter((x) => x.df <= 10).map((x) => x.d.name), top = diffs[0];
   const ratio = Math.max(span(A), span(B)) / Math.min(span(A), span(B));
   const pair = PAIRS.find((p) => (p.a === A.uid && p.b === B.uid) || (p.a === B.uid && p.b === A.uid));
-  $('cmpBox').innerHTML = `<div class="cmpHead"><span></span><span></span><span>${A.label}</span><span>${B.label}</span><span></span></div>${rowsHtml}
+  const K = pair && KINDS.find((k) => k.key === pair.kind), flip = pair && pair.a !== A.uid;
+  $('cmpBox').innerHTML = `<div class="cmpHead"><span></span><span></span><span>${A.label}</span><span>${B.label}</span><span></span></div>${rowsHtml}`;
+  // התובנה מוצגת מיד מתחת לבחירה, לפני המודלים: קודם הפרשנות, אחריה מה שהמכוונים מראים.
+  $('cmpIns').hidden = false;
+  $('cmpIns').style.setProperty('--k', K ? K.color : 'var(--ink)');
+  $('cmpIns').innerHTML = `<p class="insTop"><b>${nm(A)}</b> מול <b>${nm(B)}</b>${K ? `<span class="insKind">${ICON[pair.kind]} ${K.name}</span>` : '<span class="insKind free">השוואה חופשית: מחושבת מהמכוונים בלבד</span>'}</p>
+    ${pair ? `<p class="insQ">${pair.q}</p><p class="insStory">${pair.story} <i>(פרשנות)</i></p>` : ''}
+    ${pair && pair.points ? `<table class="insPts"><tr><th></th><th>${nm(flip ? B : A)}</th><th>${nm(flip ? A : B)}</th></tr>${pair.points.map(([k, x, y]) => `<tr><th>${k}</th><td>${x}</td><td>${y}</td></tr>`).join('')}</table>` : ''}
     <ul class="cmpIns">
-      <li><b>משותף:</b> ${shared.length ? shared.join(', ') : 'אין מכוון זהה. שתי שפות שונות'}.</li>
+      <li><b>משותף במכוונים:</b> ${shared.length ? shared.join(', ') : 'אין מכוון זהה. שתי שפות שונות'}.</li>
       <li><b>מה מפריד:</b> ${top.d.name}. ${A.label} ${pole(top.i, A.dna[top.i])} (${A.dna[top.i]}), ${B.label} ${pole(top.i, B.dna[top.i])} (${B.dna[top.i]}).</li>
       <li><b>גודל:</b> ${ratio < 1.3 ? 'שני הבניינים בגודל דומה' : `הגדול ארוך פי ${fmt(ratio)} מהקטן`}. בהדפסה שניהם באותו גודל: ${A.label} ב-1:${A.plate.ratio}, ${B.label} ב-1:${B.plate.ratio}.</li>
-      ${pair ? `<li class="story" style="border-right:6px solid ${KINDS.find((k) => k.key === pair.kind).color}"><b style="color:${KINDS.find((k) => k.key === pair.kind).color}">${ICON[pair.kind]} ${KINDS.find((k) => k.key === pair.kind).name}.</b> <b>השאלה: ${pair.q}.</b> ${pair.story} <i>(פרשנות)</i></li>` : ''}
     </ul>`;
   $('status').innerHTML = `הדמיון בין שני הגנומים: <b>${similarity(A.dna, B.dna)}%</b>. המספרים הם פרשנות של הבניין, לא מדידה.`;
   $('scaleKey').textContent = same ? 'שני הבניינים באותו קנה מידה.' : 'כל בניין מוגדל למלוא המסגרת. הגודל האמיתי כתוב מתחת לשם.';
   setSun(0.4);
+  groundMat.opacity = 0.12;
+  resize();
+}
+
+// מסך השוואה בלי בחירה: לא מציגים תוכן ישן, אלא מה צריך לבחור עכשיו.
+function emptyCompare() {
+  ['cmpImgA', 'cmpImgB'].forEach((id) => { $(id).hidden = true; });
+  need = { w: 64, h: 30 };
+  view.style.height = '';
+  $('cmpBox').hidden = true;
+  $('cmpBox').innerHTML = '';
+  const one = state.cmp[0] || state.cmp[1];
+  $('cmpIns').hidden = false;
+  $('cmpIns').style.setProperty('--k', 'var(--line)');
+  $('cmpIns').innerHTML = `<p class="insWait">${state.cm === 'free' ? (one ? 'נבחר בניין אחד. <b>בחרו את הבניין השני</b>, והתובנה תופיע כאן.' : '<b>בחרו שני בניינים</b>, והתובנה תופיע כאן.') : state.kind ? '<b>בחרו השוואה</b> מהשורה השנייה, והתובנה תופיע כאן.' : '<b>בחרו סוג תובנה</b>, ואחריו השוואה. התובנה תופיע כאן.'}</p>`;
+  $('status').textContent = '';
+  $('scaleKey').textContent = '';
   groundMat.opacity = 0.12;
   resize();
 }
@@ -527,27 +553,52 @@ $('sortBar').addEventListener('click', (e) => {
   layoutGallery();
 });
 markSort();
-const opts = ENTRIES.map((e) => `<option value="${e.uid}">${e.label} · ${e.sub} · ${e.titleEn}</option>`).join('');
+const opts = '<option value="">בחרו בניין</option>' + ENTRIES.map((e) => `<option value="${e.uid}">${e.label} · ${e.sub} · ${e.titleEn}</option>`).join('');
+const nm = (e) => (/^בית (חצר|מגורים|סוחר)$/.test(e.label) ? e.sub : e.label); // שם כללי מדי מוחלף בשם הטיפוס
+const pairOf = (a, b) => PAIRS.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
 ['cmpA', 'cmpB'].forEach((id, i) => {
   $(id).innerHTML = opts;
-  $(id).value = state.cmp[i];
-  $(id).onchange = (e) => { state.cmp[i] = e.target.value; layoutCompare(); syncUrl(); };
+  $(id).onchange = (e) => { state.cmp[i] = e.target.value; renderPairs(); layoutCompare(); syncUrl(); };
 });
-// ההשוואות מתויקות לפי סוג התובנה: אבולוציה, סתירה, הקשר, וריאציה.
+// שני מנגנונים נפרדים: השוואות שהוכנו מראש (מתויקות לפי סוג התובנה), והשוואה חופשית של המשתמשת. מעבר ביניהם מאפס את הבחירה.
 function renderPairs() {
-  const k = KINDS.find((x) => x.key === state.kind);
+  const k = KINDS.find((x) => x.key === state.kind), ready = state.cm === 'ready';
+  [...$('cmpMode').children].forEach((b) => b.classList.toggle('on', b.dataset.cm === state.cm));
+  $('cmpReady').hidden = !ready;
+  $('cmpFree').hidden = ready;
+  $('cmpA').value = state.cmp[0] || '';
+  $('cmpB').value = state.cmp[1] || '';
   $('cmpKinds').innerHTML = KINDS.map((x) => `<button type="button" data-kind="${x.key}" class="kindBtn${x.key === state.kind ? ' on' : ''}" style="--k:${x.color}">${ICON[x.key]}${x.name} · ${pairsOf(x.key).length}</button>`).join('');
-  $('kindDef').textContent = k.def;
-  $('cmpPairs').innerHTML = pairsOf(state.kind).map((p) => `<button type="button" data-i="${p.i}" class="${p.a === state.cmp[0] && p.b === state.cmp[1] ? 'on' : ''}" title="${p.q}">${p.A.label} מול ${p.B.label}</button>`).join('');
+  $('kindDef').textContent = k ? k.def : '';
+  $('stepPairs').classList.toggle('off', !k);
+  $('stepPairs').style.setProperty('--k', k ? k.color : 'var(--line)');
+  $('cmpPairs').innerHTML = k ? pairsOf(state.kind).map((p) => `<button type="button" data-i="${p.i}" class="${p.a === state.cmp[0] && p.b === state.cmp[1] ? 'on' : ''}" title="${p.q}">${nm(p.A)} מול ${nm(p.B)}</button>`).join('') : '<em>קודם בוחרים סוג תובנה</em>';
+  $('cmpReset').hidden = !(state.kind || state.cmp[0] || state.cmp[1]);
 }
-{ const cur = PAIRS.find((p) => (p.a === state.cmp[0] && p.b === state.cmp[1]) || (p.a === state.cmp[1] && p.b === state.cmp[0])); if (cur) state.kind = cur.kind; }
+function resetCompare(cm = state.cm) {
+  state.cm = cm;
+  state.cmp = ['', ''];
+  state.kind = '';
+  renderPairs();
+  if (state.mode === 'compare') { layoutCompare(); syncUrl(); }
+}
+{ const cur = pairOf(state.cmp[0], state.cmp[1]); if (cur) { state.kind = cur.kind; state.cmp = [cur.a, cur.b]; } else if (hasUid(state.cmp[0]) && hasUid(state.cmp[1])) state.cm = 'free'; else state.cmp = ['', '']; }
 renderPairs();
-$('cmpKinds').addEventListener('click', (e) => { if (e.target.dataset.kind) { state.kind = e.target.dataset.kind; renderPairs(); } });
+$('cmpMode').addEventListener('click', (e) => { const cm = e.target.dataset.cm; if (cm && cm !== state.cm) resetCompare(cm); });
+$('cmpReset').onclick = () => resetCompare();
+$('cmpKinds').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-kind]');
+  if (!b) return;
+  state.kind = b.dataset.kind; // סוג חדש: ההשוואה הקודמת יורדת מהמסך
+  state.cmp = ['', ''];
+  renderPairs();
+  layoutCompare();
+  syncUrl();
+});
 function openPair(p) {
+  state.cm = 'ready';
   state.cmp = [p.a, p.b];
   state.kind = p.kind;
-  $('cmpA').value = p.a;
-  $('cmpB').value = p.b;
   renderPairs();
   if (state.mode !== 'compare') setMode('compare'); else { layoutCompare(); syncUrl(); }
 }
@@ -576,7 +627,7 @@ $('sameScale').onchange = (e) => { state.sameScale = e.target.checked; layoutCom
 function syncUrl() {
   if (state.mode === 'model') return;
   const p = new URLSearchParams({ v: state.mode });
-  if (state.mode === 'compare') { p.set('a', state.cmp[0]); p.set('b', state.cmp[1]); }
+  if (state.mode === 'compare' && state.cmp[0] && state.cmp[1]) { p.set('a', state.cmp[0]); p.set('b', state.cmp[1]); }
   history.replaceState(null, '', '?' + p);
 }
 
@@ -762,3 +813,33 @@ if (!localStorage.getItem('ag-seen')) {
 resize();
 select(withProject(state.item, q.get('p')), q.get('d') ? state.dna : null);
 setMode(state.mode);
+
+// חיפוש לפי מילות מפתח בסרגל הראשי: בניינים, אדריכלים, סגנונות, מקומות, תקופות והשואות. כל המילים צריכות להימצא.
+const norm = (s) => String(s || '').toLowerCase().replace(/[־\-'"׳״.,:]/g, ' ');
+const SEARCH = [
+  ...ENTRIES.map((e) => { const m = metaOf(e); return { e, text: norm([e.label, e.sub, e.titleEn, e.en, e.place, e.year, e.name, e.typology, e.thesis, e.also, e.kind, m.arch, m.style, m.cult, m.country, m.continent, m.region, m.period && m.period.name].join(' ')) }; }),
+  ...pairsOf().map((p) => ({ p, text: norm([p.q, p.story, p.A.label, p.B.label, p.A.sub, p.B.sub, KINDS.find((k) => k.key === p.kind).name, 'השוואה'].join(' ')) })),
+];
+function runSearch() {
+  const words = norm($('q').value).split(/\s+/).filter(Boolean), box = $('qRes');
+  $('qx').hidden = !$('q').value;
+  if (!words.length) { box.hidden = true; return; }
+  const hits = SEARCH.filter((x) => words.every((w) => x.text.includes(w))), es = hits.filter((x) => x.e).slice(0, 8), ps = hits.filter((x) => x.p).slice(0, 6);
+  box.hidden = false;
+  box.innerHTML = !hits.length ? '<p>לא נמצא דבר. נסו שם של אדריכל, סגנון, מדינה או חומר.</p>' :
+    (es.length ? `<h4>בניינים · ${hits.filter((x) => x.e).length}</h4>` + es.map((x) => `<button type="button" data-e="${x.e.uid}"><b>${x.e.label}</b><small>${x.e.sub} · ${x.e.place ? x.e.place + ', ' : ''}${x.e.year}</small></button>`).join('') : '') +
+    (ps.length ? `<h4>השוואות · ${hits.filter((x) => x.p).length}</h4>` + ps.map((x) => `<button type="button" data-p="${x.p.i}"><b>${nm(x.p.A)} מול ${nm(x.p.B)}</b><small>${x.p.q}</small></button>`).join('') : '');
+}
+function clearSearch() { $('q').value = ''; runSearch(); }
+$('q').addEventListener('input', runSearch);
+$('q').addEventListener('focus', runSearch);
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
+$('qx').onclick = () => { clearSearch(); $('q').focus(); };
+$('qRes').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.p) openPair(PAIRS[b.dataset.p]);
+  else { const e = byUid(b.dataset.e); setMode('model'); select(withProject(byId(e.id), e.key)); }
+  $('qRes').hidden = true;
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('.search')) $('qRes').hidden = true; });
