@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ארכי־גנום: ארבעה מכוונים, מודל אחד להדפסה</title>
   <meta name="description" content="בוחרים אדריכל, מכוונים נפח, פתח, אור וחומריות, ומורידים מודל תלת־ממדי להדפסה." />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
@@ -16,10 +17,10 @@
     <p class="promise">בוחרים <b>אדריכל</b>. מסובבים <b>ארבעה מכוונים</b>. מדפיסים את <b>הגנום</b>.</p>
     <div class="search"><input id="q" type="search" placeholder="חיפוש: אדריכל, סגנון, מקום, חומר" aria-label="חיפוש לפי מילות מפתח" autocomplete="off" /><span id="qInfo"></span><button type="button" id="qx" aria-label="איפוס החיפוש" title="איפוס: מחזיר את הכול" hidden>✕</button></div>
     <div class="seg" id="mode" role="tablist" aria-label="תצוגה">
-      <button type="button" data-mode="model" class="on">מודל</button>
-      <button type="button" data-mode="gallery">גלריה</button>
-      <button type="button" data-mode="compare">השוואה</button>
-      <button type="button" data-mode="prints">הדפסות</button>
+      <button type="button" data-mode="model" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>מודל</button>
+      <button type="button" data-mode="gallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>גלריה</button>
+      <button type="button" data-mode="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4 7h5v10H4zM15 7h5v10h-5z"/></svg>השוואה</button>
+      <button type="button" data-mode="prints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3v-8h18v8h-3M6 14h12v7H6z"/></svg>הדפסות</button>
     </div>
     <button class="btn ghost" id="howBtn" type="button">איך זה עובד</button>
   </header>
