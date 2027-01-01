@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DIALS, LIBRARY, byId, similarity, nearest, ENTRIES, PAIRS, KINDS } from './data.js';
 import { STATUS, rank, rowOf, loadPrints, savePrint, hashOf, isCloud } from './prints.js';
 import { pairsOf, headline, atlasHtml } from './atlas.js';
+import { ICON, FAM_COLOR, LIGHT } from './icons.js';
 import { prepare } from './scale.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildGeometry, toSTL, plateFor, familyOf } from './genome.js';
@@ -265,7 +266,7 @@ function layoutCompare() {
       <li><b>משותף:</b> ${shared.length ? shared.join(', ') : 'אין מכוון זהה. שתי שפות שונות'}.</li>
       <li><b>מה מפריד:</b> ${top.d.name}. ${A.label} ${pole(top.i, A.dna[top.i])} (${A.dna[top.i]}), ${B.label} ${pole(top.i, B.dna[top.i])} (${B.dna[top.i]}).</li>
       <li><b>גודל:</b> ${ratio < 1.3 ? 'שני הבניינים בגודל דומה' : `הגדול ארוך פי ${fmt(ratio)} מהקטן`}. בהדפסה שניהם באותו גודל: ${A.label} ב-1:${A.plate.ratio}, ${B.label} ב-1:${B.plate.ratio}.</li>
-      ${pair ? `<li class="story"><b style="color:${KINDS.find((k) => k.key === pair.kind).color}">${KINDS.find((k) => k.key === pair.kind).name}.</b> <b>השאלה: ${pair.q}.</b> ${pair.story} <i>(פרשנות)</i></li>` : ''}
+      ${pair ? `<li class="story" style="border-right:6px solid ${KINDS.find((k) => k.key === pair.kind).color}"><b style="color:${KINDS.find((k) => k.key === pair.kind).color}">${ICON[pair.kind]} ${KINDS.find((k) => k.key === pair.kind).name}.</b> <b>השאלה: ${pair.q}.</b> ${pair.story} <i>(פרשנות)</i></li>` : ''}
     </ul>`;
   $('status').innerHTML = `הדמיון בין שני הגנומים: <b>${similarity(A.dna, B.dna)}%</b>. המספרים הם פרשנות של הבניין, לא מדידה.`;
   $('scaleKey').textContent = same ? 'שני הבניינים באותו קנה מידה.' : 'כל בניין מוגדל למלוא המסגרת. הגודל האמיתי כתוב מתחת לשם.';
@@ -534,7 +535,7 @@ const opts = ENTRIES.map((e) => `<option value="${e.uid}">${e.label} · ${e.sub}
 // ההשוואות מתויקות לפי סוג התובנה: אבולוציה, סתירה, הקשר, וריאציה.
 function renderPairs() {
   const k = KINDS.find((x) => x.key === state.kind);
-  $('cmpKinds').innerHTML = KINDS.map((x) => `<button type="button" data-kind="${x.key}" class="${x.key === state.kind ? 'on' : ''}" style="box-shadow:inset 0 -4px 0 ${x.color}">${x.name} · ${pairsOf(x.key).length}</button>`).join('');
+  $('cmpKinds').innerHTML = KINDS.map((x) => `<button type="button" data-kind="${x.key}" class="kindBtn${x.key === state.kind ? ' on' : ''}" style="--k:${x.color}">${ICON[x.key]}${x.name} · ${pairsOf(x.key).length}</button>`).join('');
   $('kindDef').textContent = k.def;
   $('cmpPairs').innerHTML = pairsOf(state.kind).map((p) => `<button type="button" data-i="${p.i}" class="${p.a === state.cmp[0] && p.b === state.cmp[1] ? 'on' : ''}" title="${p.q}">${p.A.label} מול ${p.B.label}</button>`).join('');
 }
@@ -552,7 +553,7 @@ function openPair(p) {
 // תיק ההשוואות: כל ההשוואות לפי סוג, עם הורדה כמסמך
 $('atlasBtn').onclick = () => {
   $('atlasLead').textContent = headline();
-  $('atlasList').innerHTML = KINDS.map((k) => `<h3 style="border-right:8px solid ${k.color}">${k.name} <small>${k.def}</small></h3>` + pairsOf(k.key).map((p) => `<button type="button" class="atl" data-i="${p.i}"><b>${p.A.label} מול ${p.B.label}</b><small>${p.q} · ${similarity(p.A.dna, p.B.dna)}% דמיון</small></button>`).join('')).join('');
+  $('atlasList').innerHTML = KINDS.map((k) => `<h3 style="border-right:8px solid ${k.color};color:${k.color}">${ICON[k.key]} ${k.name} <small>${k.def}</small></h3>` + pairsOf(k.key).map((p) => `<button type="button" class="atl" data-i="${p.i}"><b>${p.A.label} מול ${p.B.label}</b><small>${p.q} · ${similarity(p.A.dna, p.B.dna)}% דמיון</small></button>`).join('')).join('');
   $('atlas').showModal();
 };
 $('atlasList').addEventListener('click', (e) => { const b = e.target.closest('.atl'); if (b) { $('atlas').close(); openPair(PAIRS[b.dataset.i]); } });
@@ -598,27 +599,32 @@ const stale = (x) => x.r.status === 'printed' && x.r.model_hash && x.r.model_has
 function layoutPrints() {
   const rows = printRows(), done = rows.filter((x) => x.r.status === 'printed').length, next = rows.find((x) => x.r.status === 'next'), old = rows.filter(stale).length;
   let fam = 0;
-  $('prints').innerHTML = `<h3><b>הודפסו ${done} מתוך ${rows.length}.</b> <span>${next ? `הבא בתור: <b>${next.e.label}</b>, 1:${next.f.ratio}.` : 'עוד לא נבחר הבא בתור: בחרו "הבא בתור" בעמודת המצב.'}${old ? ` <b>${old} מודלים עודכנו אחרי שהודפסו.</b>` : ''}</span>
-      <button type="button" id="csvBtn">הורדת הטבלה</button></h3>
+  const cnt = Object.fromEntries(STATUS.map(([k]) => [k, rows.filter((x) => x.r.status === k).length])), nm = Object.fromEntries(STATUS);
+  const lights = ['printed', 'next', 'fix', 'queue'];
+  $('prints').innerHTML = `<div class="lights"><span class="prog">${lights.map((k) => (cnt[k] ? `<i style="flex:${cnt[k]};background:${LIGHT[k]}" title="${nm[k]}: ${cnt[k]}"></i>` : '')).join('')}</span>
+      ${lights.map((k) => `<span class="leg"><span class="lamp" style="background:${LIGHT[k]}">${ICON[k]}</span><b>${cnt[k]}</b> ${nm[k]}</span>`).join('')}
+      <span class="leg sepL">${ICON.down} הורדת הקובץ</span><span class="leg">${ICON.eye} איך יודפס</span></div>
+    <h3><b>הודפסו ${done} מתוך ${rows.length}.</b> <span>${next ? `הבא בתור: <b>${next.e.label}</b>, 1:${next.f.ratio}.` : 'עוד לא נבחר הבא בתור: בחרו "הבא בתור" בעמודת המצב.'}${old ? ` <b>${old} מודלים עודכנו אחרי שהודפסו.</b>` : ''}</span>
+      <button type="button" id="csvBtn">${ICON.table} הורדת הטבלה</button></h3>
     <table class="ptab"><thead><tr><th>סדר</th><th>בניין</th><th>קנה מידה וגודל</th><th>מצב</th><th>הודפס בתאריך</th><th>הערה</th><th>הקובץ העדכני</th></tr></thead><tbody>
     ${rows.map((x) => {
-      const { e, f, r } = x, head = f.ratio !== fam ? `<tr class="fam"><td colspan="7"><b>${f.name}</b> · קנה מידה אחיד 1:${f.ratio}</td></tr>` : '';
+      const { e, f, r } = x, head = f.ratio !== fam ? `<tr class="fam" style="--f:${FAM_COLOR[f.ratio]}"><td colspan="7">${ICON.house} <b>${f.name}</b> · קנה מידה אחיד 1:${f.ratio} · ${rows.filter((y) => y.f.ratio === f.ratio && y.r.status === 'printed').length} מתוך ${rows.filter((y) => y.f.ratio === f.ratio).length} הודפסו</td></tr>` : '';
       fam = f.ratio;
-      return `${head}<tr data-uid="${e.uid}" class="s-${r.status}">
+      return `${head}<tr data-uid="${e.uid}" class="s-${r.status}" style="--l:${LIGHT[r.status]};--f:${FAM_COLOR[f.ratio]}">
         <td><input type="number" class="ord" value="${r.ord}" min="0" max="99999" aria-label="מקום בתור" /></td>
         <td><b>${e.label}</b> ${en(e.titleEn)}<small>${e.sub} · ${e.place}${e.place ? ', ' : ''}${e.year}</small></td>
-        <td>1:${f.ratio}<small>${f.n > 1 ? 'שני מגשים' : 'מגש אחד'} · ${f.size.map((s) => `${s[0]} × ${s[1]} × ${s[2]}`).join(' + ')} מ"מ</small></td>
-        <td><select class="st" aria-label="מצב">${STATUS.map(([k, n]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${n}</option>`).join('')}</select>${stale(x) ? '<small class="warn">המודל עודכן אחרי ההדפסה</small>' : ''}</td>
+        <td><b class="famTag">1:${f.ratio}</b><small>${f.n > 1 ? 'שני מגשים' : 'מגש אחד'} · ${f.size.map((s) => `${s[0]} × ${s[1]} × ${s[2]}`).join(' + ')} מ"מ</small></td>
+        <td><span class="stCell"><span class="lamp" style="background:${LIGHT[r.status]}">${ICON[r.status]}</span><select class="st" aria-label="מצב">${STATUS.map(([k, n]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${n}</option>`).join('')}</select></span>${stale(x) ? '<small class="warn">המודל עודכן אחרי ההדפסה</small>' : ''}</td>
         <td><input type="date" class="dt" value="${r.printed_on || ''}" aria-label="תאריך הדפסה" /></td>
         <td><input type="text" class="nt" value="${esc(r.note)}" maxlength="300" placeholder="צבע, חומר, מה לתקן" aria-label="הערה" /></td>
-        <td><button type="button" class="dl">הורדה${f.n > 1 ? ', שני קבצים' : ''}</button> <button type="button" class="pv">איך יודפס</button></td></tr>`;
+        <td><button type="button" class="dl">${ICON.down} הורדה${f.n > 1 ? ', שני קבצים' : ''}</button> <button type="button" class="pv" title="איך יודפס" aria-label="איך יודפס">${ICON.eye}</button></td></tr>`;
     }).join('')}</tbody></table>`;
   printStatus();
   $('scaleKey').textContent = '';
 }
 function printStatus() {
   const c = isCloud();
-  $('status').innerHTML = `<b>הקובץ נבנה ברגע ההורדה מהמודל העדכני</b>, ולכן הקישור תמיד מעודכן. ${c ? 'כל שינוי בטבלה <b>נשמר בענן</b> מיד.' : c === false ? 'השינויים <b>נשמרים בדפדפן הזה בלבד</b>; השמירה בענן עוד לא פעילה.' : 'בודק שמירה בענן.'}`;
+  $('status').innerHTML = `<b>הקובץ נבנה ברגע ההורדה מהמודל העדכני</b>, ולכן הקישור תמיד מעודכן. ${c ? ICON.cloud + ' כל שינוי בטבלה <b>נשמר בענן</b> מיד.' : c === false ? 'השינויים <b>נשמרים בדפדפן הזה בלבד</b>; השמירה בענן עוד לא פעילה.' : 'בודק שמירה בענן.'}`;
 }
 async function editPrint(uid, patch) {
   await savePrint(uid, patch, baseOrd.get(uid));
@@ -639,7 +645,7 @@ $('prints').addEventListener('change', async (ev) => {
   if (t.classList.contains('ord')) return editPrint(uid, { ord: Math.max(0, Math.min(99999, Math.round(+t.value) || 0)) });
 });
 $('prints').addEventListener('click', (ev) => {
-  if (ev.target.id === 'csvBtn') {
+  if (ev.target.closest('#csvBtn')) {
     const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"', name = Object.fromEntries(STATUS);
     const lines = [['סדר', 'בניין', 'שם באנגלית', 'אדריכל או סגנון', 'משפחה', 'קנה מידה', 'מגשים', 'מצב', 'הודפס בתאריך', 'הערה', 'קישור'], ...printRows().map(({ e, f, r }) => [r.ord, e.label, e.titleEn, e.sub, f.name, '1:' + f.ratio, f.n, name[r.status], r.printed_on || '', r.note, `${location.origin}/?g=${e.id}${e.key ? '&p=' + e.key : ''}`])];
     return saveText(lines.map((l) => l.map(cell).join(',')).join('\r\n'), `archi-genome-prints-${today()}.csv`, 'text/csv');
@@ -647,7 +653,7 @@ $('prints').addEventListener('click', (ev) => {
   const tr = ev.target.closest('tr[data-uid]');
   if (!tr || !ev.target.closest('button')) return;
   const it = byUid(tr.dataset.uid);
-  if (ev.target.classList.contains('dl')) return saveStl(it, it.dna, '', 0);
+  if (ev.target.closest('.dl')) return saveStl(it, it.dna, '', 0);
   state.printView = true; // תצוגת ההדפסה בקנה המידה המשפחתי, כמו הקובץ שיורד
   state.long = 0;
   [...$('sizes').children].forEach((x) => x.classList.toggle('on', x.dataset.long === '0'));
