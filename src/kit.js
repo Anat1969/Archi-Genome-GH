@@ -151,6 +151,13 @@ export class Builder {
     this.add(g, c, F);
   }
   // חתך [u, v] שנמשך לאורך ציר z המקומי: גגות משופעים, קשתות, תומכות.
+  // גוף קמור בין שני חתכים של נקודות במרחב. הכיוון נקבע כאן, כך שהנפח תמיד חיובי.
+  hull(r0, r1, c) {
+    const n = [0, 0, 0], cen = (r) => r.reduce((t, p) => [t[0] + p[0], t[1] + p[1], t[2] + p[2]], [0, 0, 0]);
+    r0.forEach((p, i) => { const q = r0[(i + 1) % r0.length]; n[0] += (p[1] - q[1]) * (p[2] + q[2]); n[1] += (p[2] - q[2]) * (p[0] + q[0]); n[2] += (p[0] - q[0]) * (p[1] + q[1]); });
+    const c0 = cen(r0), c1 = cen(r1), flip = n[0] * (c1[0] - c0[0]) + n[1] * (c1[1] - c0[1]) + n[2] * (c1[2] - c0[2]) > 0;
+    this.loft(flip ? [r0.slice().reverse(), r1.slice().reverse()] : [r0, r1], c);
+  }
   profile(pts, len, c, F) {
     const s = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v)));
     const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false });
@@ -245,3 +252,20 @@ export class Builder {
 
 // שורת פתחים שווים לאורך קיר.
 export const row = (n, span, o) => Array.from({ length: n }, (_, i) => ({ ...o, u: -span / 2 + (span * (i + 0.5)) / n }));
+
+// חתך של גג חלול, כרשימת רצועות קמורות: מעל כל תעלה תקרה בשיפוע של 45 מעלות, ובין התעלות צלעות דקות.
+// e המרחק מהמרזב פנימה, עד E. הגג מודפס על תחתית שטוחה, בלי תמיכות.
+export const saw = (E, e0, tn, skin, fin, eS, xm, mn = 0.5) => {
+  const top = (e) => e0 + tn * e, Q = [[[0, 0], [eS, 0], [eS, top(eS)], [0, top(0)]]];
+  let e = eS;
+  while (E - fin - e > mn * 1.6) {
+    let x = Math.min(xm, E - fin - e), y0 = top(e + x) - skin - x;
+    if (y0 < 0) { x = Math.min(x, (top(e) - skin) / (1 - tn)); y0 = 0; }
+    if (x < mn) { Q.push([[e, 0], [e + mn, 0], [e + mn, top(e + mn)], [e, top(e)]]); e += mn; continue; }
+    Q.push([[e, y0], [e + x, y0 + x], [e + x, top(e + x)], [e, top(e)]]);
+    Q.push([[e + x, 0], [e + x + fin, 0], [e + x + fin, top(e + x + fin)], [e + x, top(e + x)]]);
+    e += x + fin;
+  }
+  if (E - e > 1e-6) Q.push([[e, 0], [E, 0], [E, top(E)], [e, top(e)]]);
+  return Q;
+};
