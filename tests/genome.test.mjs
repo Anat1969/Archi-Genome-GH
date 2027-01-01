@@ -33,6 +33,22 @@ for (const it of ALL) {
   });
   assert.ok(buildParts(it.type, it.dna).length > 3, `${it.id}: מעט מדי גופים`);
 }
+// כיוון הדפנות: בכל גוף, אין צלע שמופיעה פעמיים באותו כיוון. דופן הפוכה (למשל של חור) עלולה לגרום לתוכנת ההדפסה למלא את החור.
+for (const it of ALL) {
+  let bad = 0;
+  for (const p of buildParts(it.type, it.dna)) {
+    if (!p.g) continue;
+    const q = p.g.index ? p.g.toNonIndexed() : p.g, a = q.attributes.position.array, E = new Map();
+    const key = (i) => `${a[i].toFixed(4)},${a[i + 1].toFixed(4)},${a[i + 2].toFixed(4)}`;
+    for (let i = 0; i < a.length; i += 9) {
+      const k = [key(i), key(i + 3), key(i + 6)];
+      if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue;
+      for (let j = 0; j < 3; j++) { const d = k[j] + '>' + k[(j + 1) % 3]; E.set(d, (E.get(d) || 0) + 1); }
+    }
+    for (const [d, n] of E) { const [u, w] = d.split('>'), r = E.get(w + '>' + u) || 0; if (n > r && !(r === 0 && n === 1)) bad += n - r; }
+  }
+  assert.equal(bad, 0, `${it.id}: ${bad} צלעות של דפנות הפוכות`);
+}
 // קנה מידה: המידות הראשיות של פרויקטי העוגן המדודים, במטרים.
 const dims = (id) => buildGeometry(LIBRARY.find((x) => x.id === id).type, LIBRARY.find((x) => x.id === id).dna, '#aaa').dims;
 const near = (val, want, tol, msg) => assert.ok(Math.abs(val - want) <= tol, `${msg}: ${val.toFixed(1)} במקום ${want}`);
@@ -62,6 +78,7 @@ near(dims('gothic')[0], 64.6, 1, 'שארטר רוחב הטרנספט'); near(dim
 // בית הצבעים הרבים באולינתוס לפי תוכנית החפירה: כ-17 על 17 מ', ועם הכרכובים ואגף המטבח שבולט מערבה 18.4 על 17.6.
 // בית המשורר הטרגי לפי התחריט, בכיול של 23.2 פיקסלים למטר: מגרש של כ-20 על 30 מ'.
 near(dims('roman')[0], 19.8, 0.4, 'המשורר הטרגי רוחב'); near(dims('roman')[1], 30.5, 0.5, 'המשורר הטרגי אורך');
+near(dims('renaissance')[0], 47.7, 0.4, 'רוטונדה רוחב'); near(dims('renaissance')[1], 47.7, 0.4, 'רוטונדה אורך'); near(dims('renaissance')[2], 25.0, 0.5, 'רוטונדה גובה');
 near(dims('greek')[0], 18.4, 0.3, 'אולינתוס רוחב'); near(dims('greek')[1], 17.6, 0.3, 'אולינתוס עומק');
 // כלל אחד לכולם: כל מודל ממלא את משטח המדפסת, ונכנס אליו.
 const { ENTRIES } = await import('../src/data.js');
@@ -107,7 +124,7 @@ const cm3 = (geo) => { const dv = new DataView(toSTL(geo, 0, 1).buffer), n = dv.
   }
 }
 // בתים שלוחים או מורמים מודפסים בחלקים שטוחים שמתלבשים זה על זה, ולא עם לוחות שתלויים באוויר. מספר החלקים הנפרדים נשמר כאן.
-for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3], ['House of Many Colors', 3], ['House of the Tragic Poet', 3]]) {
+for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3], ['House of Many Colors', 3], ['House of the Tragic Poet', 3], ['Villa La Rotonda', 3]]) {
   const e = ENTRIES.find((x) => x.titleEn === name), f = plateFor(e.type, e.dna, 0);
   assert.equal(buildPlate(e.type, e.dna, 0, 180).loose, n, `${name}: מספר החלקים הנפרדים השתנה`);
   assert.equal(buildPlate(e.type, e.dna, 0, 180).plates.length, 1, `${name}: בגודל החסכוני הכול בקובץ אחד`);

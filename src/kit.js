@@ -142,7 +142,9 @@ export class Builder {
   // מנסרה אנכית מעל תוכנית: pts הם נקודות [x, z].
   prism(pts, y0, h, c, holes = [], F) {
     const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
-    for (const hp of holes) s.holes.push(new THREE.Path(hp.map(([x, z]) => new THREE.Vector2(x, -z))));
+    // חור חייב להקיף בכיוון הפוך מהמתאר. אחרת דפנות החור נבנות הפוכות, ותוכנת ההדפסה עלולה למלא אותו.
+    const turn = (p) => p.reduce((t, [x, z], i) => t + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * z, 0), dir = Math.sign(turn(pts));
+    for (const h0 of holes) { const hp = Math.sign(turn(h0)) === dir ? h0.slice().reverse() : h0; s.holes.push(new THREE.Path(hp.map(([x, z]) => new THREE.Vector2(x, -z)))); }
     const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 12 });
     g.rotateX(-Math.PI / 2);
     g.translate(0, y0, 0);
