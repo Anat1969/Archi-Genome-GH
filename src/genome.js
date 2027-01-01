@@ -22,8 +22,9 @@ import { robie } from './robie.js';
 import { farnsworth } from './farnsworth.js';
 import { lelac } from './lelac.js';
 import { olynthus } from './olynthus.js';
+import { tragicpoet } from './tragicpoet.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao, twist: heydar, nave: chartres, olynthus };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao, twist: heydar, nave: chartres, olynthus, tragicpoet };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
