@@ -436,8 +436,8 @@ mark.qm { background: #ffe066; color: inherit; padding: 0 1px; }
 /* דקדוק הממשק (01.01.2027): עבר באפור בהיר, עכשיו בפחם, הבא בבורדו. ריחוף מעמיק צל ולא מזיז. */
 #prints .psort button { color: var(--ink); font-weight: 400; }
 #prints .psort button[aria-pressed="true"] { background: var(--now); color: #fff; font-weight: 700; }
-#prints tr.s-next button.dl { background: var(--next); color: #fff; }
-#prints tr.s-next button.dl:hover { background: #651823; }
+#prints button.dl { background: var(--next); color: #fff; }
+#prints button.dl:hover { background: #651823; }
 .btn.primary:hover { background: #651823; }
 .backBtn:not([disabled]) { color: var(--next); }
 #mode button { display: inline-flex; align-items: center; gap: 6px; }
