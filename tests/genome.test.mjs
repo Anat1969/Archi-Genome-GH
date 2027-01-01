@@ -140,3 +140,9 @@ for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie H
 for (const e of ENTRIES) { const pl = buildPlate(e.type, e.dna, 0, 180); if (pl.hasRoof) { const c = cm3(pl.plates[0].geo); assert.ok(c <= 130, `${e.titleEn}: ${c.toFixed(0)} סמ"ק, מעל תקציב החומר של 130`); } }
 console.log('  ' + ENTRIES.map((e) => `${e.titleEn} 1:${e.plate.ratio}`).join(', '));
 console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);
+
+// ההשוואות: כל זוג מצביע על שני מודלים קיימים ועל תיק קיים, ולשני המודלים גנום שונה. אחרת ההשוואה ריקה.
+{ const d = await import('../src/data.js'); const keys = d.KINDS.map((k) => k.key);
+  for (const p of d.PAIRS) { const A = d.ENTRIES.find((e) => e.uid === p.a), B = d.ENTRIES.find((e) => e.uid === p.b);
+    assert.ok(A && B, `השוואה עם מודל שלא קיים: ${p.a} מול ${p.b}`); assert.ok(keys.includes(p.kind) && p.q && p.story, `השוואה בלי תיק או שאלה: ${p.a}`);
+    assert.ok(d.similarity(A.dna, B.dna) < 100, `גנום זהה בהשוואה ${p.a} מול ${p.b}`); } }
