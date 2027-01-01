@@ -153,11 +153,11 @@ function floating(geo) {
 }
 for (const e of ENTRIES) for (const r of [0, familyOf(e.type, e.dna).ratio || 0]) buildPlate(e.type, e.dna, r, 250).plates.forEach((p, i) => { const f = floating(p.geo); assert.equal(f.length, 0, `${e.titleEn}, מגש ${i + 1}: ${f.length} גופים מודפסים באוויר, הנמוך בגובה ${f.length ? Math.min(...f.map((b) => b[1])).toFixed(2) : 0} מ"מ`); });
 // עובי בטוח להדפסה, בקנה המידה המשפחתי: עמוד עומד לא דק מ-1.9 מ"מ, וקיר עומד לא דק מ-1.15 מ"מ. חל על המודלים שעברו עיבוי; כל מודל חדש נכנס לרשימה.
-const SAFE = ['Courtyard House, Beijing', 'Dar Demana, Fes'];
+const SAFE = ['Courtyard House, Beijing', 'Dar Demana, Fes', 'Fallingwater'];
 for (const name of SAFE) {
   const e = ENTRIES.find((x) => x.titleEn === name), k = 1000 / familyOf(e.type, e.dna).ratio;
   for (const p of buildParts(e.type, e.dna)) {
-    if (!p.g || p.c === 'rock') continue; // מדרגות אבן צמודות זו לזו, ולכן אינן קיר עומד
+    if (!p.g || ['rock', 'water', 'ground', 'floor'].includes(p.c)) continue; // מדרגות, ותאי קרקע, סלע ומים: צמודים זה לזה, ולכן אינם קיר עומד
     p.g.computeBoundingBox(); const b = p.g.boundingBox, a = Math.min(b.max.x - b.min.x, b.max.z - b.min.z) * k, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k, h = (b.max.y - b.min.y) * k;
     assert.ok(!(w < 1.9 && h > 2.5 * a), `${name}: עמוד דק מדי להדפסה, ${a.toFixed(1)} על ${w.toFixed(1)} מ"מ בגובה ${h.toFixed(0)}`);
     assert.ok(!(a < 1.15 && h > 3 * a && w > 2), `${name}: קיר דק מדי להדפסה, ${a.toFixed(2)} מ"מ בגובה ${h.toFixed(0)}`);
