@@ -311,7 +311,27 @@ function placeLabels() {
   }
 }
 
+// שביל החזרה: כל מעבר בין דפים או בין בניינים נרשם, וכפתור החזרה מחזיר צעד אחד.
+const trail = [];
+let restoring = false;
+function remember() {
+  if (restoring || !state.item) return;
+  trail.push({ mode: state.mode, id: state.item.id, key: state.item.key, cmp: [...state.cmp], cm: state.cm, kind: state.kind, pv: state.printView, long: state.long });
+  if (trail.length > 40) trail.shift();
+  $('backBtn').hidden = false;
+}
+function goBack() {
+  const s = trail.pop();
+  $('backBtn').hidden = !trail.length;
+  if (!s) return;
+  restoring = true;
+  Object.assign(state, { cmp: s.cmp, cm: s.cm, kind: s.kind, printView: s.pv, long: s.long });
+  renderPairs();
+  if (s.mode === 'model') { setMode('model'); select(withProject(byId(s.id), s.key)); } else setMode(s.mode);
+  restoring = false;
+}
 function setMode(mode) {
+  if (mode !== state.mode) remember();
   state.mode = mode;
   document.body.className = mode;
   [...$('mode').children].forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
@@ -380,7 +400,7 @@ function renderList() {
 $('list').addEventListener('click', (e) => {
   const b = e.target.closest('.item');
   if (!b) return;
-  if (state.mode !== 'model') setMode('model');
+  if (state.mode !== 'model') setMode('model'); else if (b.dataset.id !== state.item.id) remember();
   select(b.dataset.id === 'photo' ? state.item : byId(b.dataset.id));
 });
 
@@ -647,9 +667,16 @@ function printRows() {
   all.forEach((x, i) => baseOrd.set(x.e.uid, (i + 1) * 10));
   return all.map((x) => ({ ...x, r: rowOf(x.e.uid, baseOrd.get(x.e.uid)) })).sort((x, y) => x.f.ratio - y.f.ratio || rank(x.r.status) - rank(y.r.status) || x.r.ord - y.r.ord);
 }
+const PCOLS = { ord: ['סדר', (x) => x.r.ord], name: ['בניין', (x) => x.e.label], scale: ['קנה מידה וגודל', (x) => x.f.ratio * 1000 + Math.max(...x.f.size[0])], status: ['מצב', (x) => rank(x.r.status)], date: ['תאריך', (x) => x.r.printed_on || ''], note: ['הערה', (x) => x.r.note || ''] };
+const pcol = () => { try { const c = JSON.parse(localStorage.getItem('ag-pcol') || 'null'); return c && PCOLS[c.k] ? c : null; } catch { return null; } };
+const cmpv = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : !a && b ? 1 : a && !b ? -1 : String(a).localeCompare(String(b), 'he')); // שדה ריק תמיד בסוף
 const stale = (x) => x.r.status === 'printed' && x.r.model_hash && x.r.model_hash !== hashOf(x.e);
 function layoutPrints() {
   const psort = localStorage.getItem('ag-psort') || 'fam', base = printRows(), rows = psort === 'fam' ? base : groupRows(base, psort), done = rows.filter((x) => x.r.status === 'printed').length, next = rows.find((x) => x.r.status === 'next'), old = rows.filter(stale).length;
+  // מיון לפי עמודה: פועל בתוך הקבוצות של הסידור הנוכחי. לחיצה שלישית מחזירה לסדר הרגיל.
+  const col = pcol();
+  if (col) { const f = PCOLS[col.k][1], byGrp = (x) => (psort === 'fam' ? x.f.ratio : x.g.order); rows.sort((x, y) => byGrp(x) - byGrp(y) || col.d * cmpv(f(x), f(y))); }
+  const th = (k) => `<th><button type="button" class="colBtn${col && col.k === k ? ' on' : ''}" data-col="${k}" title="מיון לפי העמודה">${PCOLS[k][0]}<i>${col && col.k === k ? (col.d > 0 ? '↑' : '↓') : '↕'}</i></button></th>`;
   let fam = 0, grp = null;
   const cnt = Object.fromEntries(STATUS.map(([k]) => [k, rows.filter((x) => x.r.status === k).length])), nm = Object.fromEntries(STATUS);
   const lights = ['printed', 'next', 'fix', 'queue'];
@@ -659,7 +686,7 @@ function layoutPrints() {
     <h3><b>הודפסו ${done} מתוך ${rows.length}.</b> <span>${next ? `הבא בתור: <b>${next.e.label}</b>, 1:${next.f.ratio}.` : 'עוד לא נבחר הבא בתור: בחרו "הבא בתור" בעמודת המצב.'}${old ? ` <b>${old} מודלים עודכנו אחרי שהודפסו.</b>` : ''}</span>
       <button type="button" id="csvBtn">${ICON.table} הורדת הטבלה</button></h3>
     <div class="psort"><span>סידור לפי:</span>${PSORTS.map(([k, n]) => `<button type="button" data-psort="${k}" aria-pressed="${k === psort}">${n}</button>`).join('')}</div>
-    <table class="ptab"><thead><tr><th>סדר</th><th>בניין</th><th>קנה מידה וגודל</th><th>מצב</th><th>הודפס בתאריך</th><th>הערה</th><th>הקובץ העדכני</th></tr></thead><tbody>
+    <table class="ptab"><thead><tr>${Object.keys(PCOLS).map(th).join('')}<th>הקובץ העדכני</th></tr></thead><tbody>
     ${rows.map((x) => {
       const { e, f, r } = x, head = f.ratio !== fam ? `<tr class="fam" style="--f:${FAM_COLOR[f.ratio]}"><td colspan="7">${ICON.house} <b>${f.name}</b> · קנה מידה אחיד 1:${f.ratio} · ${rows.filter((y) => y.f.ratio === f.ratio && y.r.status === 'printed').length} מתוך ${rows.filter((y) => y.f.ratio === f.ratio).length} הודפסו</td></tr>` : '';
       fam = f.ratio;
@@ -670,7 +697,7 @@ function layoutPrints() {
         <td><b>${e.label}</b> ${en(e.titleEn)}<small>${e.sub} · ${e.place}${e.place ? ', ' : ''}${e.year}</small></td>
         <td><b class="famTag">1:${f.ratio}</b><small>${f.n > 1 ? 'שני מגשים' : 'מגש אחד'} · ${f.size.map((s) => `${s[0]} × ${s[1]} × ${s[2]}`).join(' + ')} מ"מ</small></td>
         <td><span class="stCell"><span class="lamp" style="background:${LIGHT[r.status]}">${ICON[r.status]}</span><select class="st" aria-label="מצב">${STATUS.map(([k, n]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${n}</option>`).join('')}</select></span>${stale(x) ? '<small class="warn">המודל עודכן אחרי ההדפסה</small>' : ''}</td>
-        <td><input type="date" class="dt" value="${r.printed_on || ''}" aria-label="תאריך הדפסה" /></td>
+        <td><input type="date" class="dt" value="${r.printed_on || ''}" aria-label="תאריך ההורדה או ההדפסה" title="נרשם לבד בהורדת הקובץ" /></td>
         <td><input type="text" class="nt" value="${esc(r.note)}" maxlength="300" placeholder="צבע, חומר, מה לתקן" aria-label="הערה" /></td>
         <td><button type="button" class="dl">${ICON.down} הורדה${f.n > 1 ? ', שני קבצים' : ''}</button> <button type="button" class="pv" title="איך יודפס" aria-label="איך יודפס">${ICON.eye}</button></td></tr>`;
     }).join('')}</tbody></table>`;
@@ -702,6 +729,8 @@ $('prints').addEventListener('change', async (ev) => {
 $('prints').addEventListener('click', (ev) => {
   const ps = ev.target.closest('[data-psort]');
   if (ps) { localStorage.setItem('ag-psort', ps.dataset.psort); return layoutPrints(); }
+  const cb = ev.target.closest('[data-col]');
+  if (cb) { const c = pcol(), k = cb.dataset.col; if (c && c.k === k && c.d < 0) localStorage.removeItem('ag-pcol'); else localStorage.setItem('ag-pcol', JSON.stringify({ k, d: c && c.k === k ? -1 : 1 })); return layoutPrints(); }
   if (ev.target.closest('#csvBtn')) {
     const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"', name = Object.fromEntries(STATUS);
     const lines = [['סדר', 'בניין', 'שם באנגלית', 'אדריכל או סגנון', 'אדריכל', 'שנות האדריכל', 'סגנון', 'תקופה', 'שנה', 'יבשת', 'מדינה', 'תרבות', 'משפחה', 'קנה מידה', 'מגשים', 'מצב', 'הודפס בתאריך', 'הערה', 'קישור'], ...printRows().map(({ e, f, r }) => { const m = metaOf(e); return [r.ord, e.label, e.titleEn, e.sub, m.arch, m.life, m.style, m.period.name, e.year, m.continent, m.country, m.cult, f.name, '1:' + f.ratio, f.n, name[r.status], r.printed_on || '', r.note, `${location.origin}/?g=${e.id}${e.key ? '&p=' + e.key : ''}`]; })];
@@ -710,7 +739,7 @@ $('prints').addEventListener('click', (ev) => {
   const tr = ev.target.closest('tr[data-uid]');
   if (!tr || !ev.target.closest('button')) return;
   const it = byUid(tr.dataset.uid);
-  if (ev.target.closest('.dl')) return saveStl(it, it.dna, '', 0);
+  if (ev.target.closest('.dl')) { saveStl(it, it.dna, '', 0); return editPrint(it.uid, { printed_on: today() }); } // הורדה היא יום ההדפסה: התאריך נרשם לבד
   state.printView = true; // תצוגת ההדפסה בקנה המידה המשפחתי, כמו הקובץ שיורד
   state.long = 0;
   [...$('sizes').children].forEach((x) => x.classList.toggle('on', x.dataset.long === '0'));
@@ -843,3 +872,4 @@ $('qRes').addEventListener('click', (ev) => {
   $('qRes').hidden = true;
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('.search')) $('qRes').hidden = true; });
+$('backBtn').onclick = goBack;
