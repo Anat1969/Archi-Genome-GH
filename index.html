@@ -12,9 +12,9 @@
 <body>
   <header class="bar">
     <a class="brand" href="./" title="חזרה להתחלה">ארכי־גנום</a>
-    <button class="btn backBtn" id="backBtn" type="button" title="חזרה לדף הקודם" hidden><span aria-hidden="true">→</span> חזרה</button>
+    <button class="btn backBtn" id="backBtn" type="button" title="חזרה לדף הקודם" disabled><span aria-hidden="true">→</span> חזרה</button>
     <p class="promise">בוחרים <b>אדריכל</b>. מסובבים <b>ארבעה מכוונים</b>. מדפיסים את <b>הגנום</b>.</p>
-    <div class="search"><input id="q" type="search" placeholder="חיפוש: אדריכל, סגנון, מקום, חומר" aria-label="חיפוש לפי מילות מפתח" autocomplete="off" /><button type="button" id="qx" aria-label="איפוס החיפוש" hidden>✕</button><div id="qRes" hidden></div></div>
+    <div class="search"><input id="q" type="search" placeholder="חיפוש: אדריכל, סגנון, מקום, חומר" aria-label="חיפוש לפי מילות מפתח" autocomplete="off" /><span id="qInfo"></span><button type="button" id="qx" aria-label="איפוס החיפוש" title="איפוס: מחזיר את הכול" hidden>✕</button></div>
     <div class="seg" id="mode" role="tablist" aria-label="תצוגה">
       <button type="button" data-mode="model" class="on">מודל</button>
       <button type="button" data-mode="gallery">גלריה</button>
@@ -36,18 +36,10 @@
     </aside>
 
     <section class="stage">
-      <div class="title">
-        <div>
-          <p class="kind" id="kind"></p>
-          <h1 id="name"></h1>
-          <p class="work" id="work"></p>
-        </div>
-        <p class="thesis"><mark id="thesis"></mark></p>
-      </div>
       <div class="tools" id="sortBar"></div>
       <div class="tools cmpNav" id="cmpBar">
         <div class="cmpL1">
-          <span class="lvl">איך משווים</span>
+          <b class="crumb">השוואה</b><span class="lvl">איך משווים</span>
           <div class="seg" id="cmpMode"><button type="button" data-cm="ready">השוואות שהוכנו מראש</button><button type="button" data-cm="free">השוואה חופשית שלי</button></div>
           <button type="button" id="cmpReset" class="xBtn" hidden><span aria-hidden="true">✕</span> איפוס הבחירה</button>
           <span class="cmpAux"><label class="chk"><input type="checkbox" id="sameScale" /> אותו קנה מידה</label><button type="button" id="atlasBtn">תיק ההשוואות: קריאה והורדה</button></span>
@@ -58,15 +50,24 @@
         </div>
         <div class="cmpL2" id="cmpFree" hidden>
           <div class="step"><i>1</i><span class="lvl">בניין ראשון</span><select id="cmpA" aria-label="בניין ראשון"></select><i>2</i><span class="lvl">בניין שני</span><select id="cmpB" aria-label="בניין שני"></select></div>
+          <div class="step"><i>או</i><span class="lvl">בחירה מכל הבניינים: לחיצה ראשונה, ואז שנייה</span><span id="cmpChips" class="pairs"></span></div>
         </div>
       </div>
       <div class="insBox" id="cmpIns" hidden></div>
       <div class="tools" id="viewBar">
-        <span>מבט</span>
+        <b class="crumb">מודל</b><span>מבט</span>
         <button type="button" data-view="iso">איזומטרי</button><button type="button" data-view="top">מבט על</button><button type="button" data-view="front">חזית</button><button type="button" data-view="side">צד</button>
         <button type="button" id="spinBtn" class="on">סיבוב</button>
         <button type="button" id="liftBtn" hidden>הרם גג</button>
         <button type="button" id="printBtn">תצוגת הדפסה</button>
+      </div>
+      <div class="title">
+        <div>
+          <p class="kind" id="kind"></p>
+          <h1 id="name"></h1>
+          <p class="work" id="work"></p>
+        </div>
+        <p class="thesis"><mark id="thesis"></mark></p>
       </div>
       <div class="projs" id="projs"></div>
       <div class="gal" id="gallery" hidden></div>

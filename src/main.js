@@ -202,8 +202,13 @@ const plateOf = (e) => e.plate;
 function layoutGallery() {
   makeThumbs();
   const key = state.sort;
-  const list = [...ENTRIES].sort((p, r) => sortVal(p, key) - sortVal(r, key));
-  $('gallery').innerHTML = `<h3><b>${list.length} מודלים</b> <span>כלל אחד לכולם: כל מודל גדל עד שהוא ממלא את משטח המדפסת, 230 × 250 מ"מ.</span></h3>
+  const list = ENTRIES.filter(qHit).sort((p, r) => sortVal(p, key) - sortVal(r, key)), d = key === 'size' ? null : DIALS[key];
+  qCount(list.length, ENTRIES.length);
+  // מה בדיוק ממוין, ומאיפה המספר: מדידה מהמודל, או הערכה
+  const note = d
+    ? `<span class="tag est">הערכה, לא מדידה</span><b>${d.name}</b> הוא מכוון של אופי, על <b>סולם אחד לכל הבניינים</b>: 0 הוא <b>${d.low}</b>, 100 הוא <b>${d.high}</b>. המספר <b>אינו תלוי בגודל הבניין</b>: צריף וקתדרלה נשפטים על אותו סולם, לפי היחסים בתוך הבניין עצמו, ולכן אפשר להשוות ביניהם. מה נשפט: ${d.does} המספר נקבע בפרשנות של הבניין, ואינו מחושב מהמודל.`
+    : `<span class="tag">מחושב מהמודל</span><b>גודל</b> הוא הצלע הארוכה של הבניין במציאות, במטרים. זה נתון מחושב, לא הערכה. שימו לב: בגלריה כל מודל מוגדל למלוא המסגרת, ולכן <b>התמונות אינן באותו קנה מידה</b>; המספר שליד כל בניין הוא ההשוואה האמיתית.`;
+  $('gallery').innerHTML = `<h3><b>${list.length} מודלים</b> <span>מסודרים מהנמוך לגבוה לפי <b>${SORTS.find((x) => x[0] === key)[1]}</b>.</span></h3><p class="galNote">${note}</p>${list.length ? '' : '<p class="qEmpty">לא נמצא מודל שמתאים לחיפוש.</p>'}
       ${list.map((e) => {
         const pl = plateOf(e), big = pl.plates[0].size;
         return `<button type="button" class="card${e.uid === state.uid ? ' on' : ''}" data-uid="${e.uid}">
@@ -211,17 +216,18 @@ function layoutGallery() {
           <span class="cardPhoto" data-ph="${e.uid}"></span>
           <span class="cardText"><strong>${e.label}</strong>${en(e.titleEn)}
             <span class="who">${e.sub} ${en(e.en)}</span>
-            <small>${e.place}${e.place ? ', ' : ''}${e.year}</small>
+            <small>${e.place}${e.place ? ', ' : ''}${e.year}</small>${qWhy(e)}
             <small>במציאות: ${fmt(e.dims[0])} × ${fmt(e.dims[1])} מ', גובה ${fmt(e.dims[2])}</small>
             <small>בהדפסה: <b>1:${pl.ratio}</b> · ${big[0]} × ${big[1]} מ"מ, גובה ${big[2]}</small>
             <small>${e.hasRoof ? '<b>גג נפתח, פנים בנוי</b>' : 'גוש אטום, עדיין בלי פנים'}</small>
             <span class="cardBtns"><span class="dl" data-dl="${e.uid}" data-long="180">הורדה, חסכוני</span><span class="dl" data-dl="${e.uid}" data-long="250">הורדה, מלא</span><span class="dl" data-dl="${e.uid}" data-long="0">הורדה, אחיד 1:${familyOf(e.type, e.dna).ratio}</span><span class="dl" data-pv="${e.uid}">איך יודפס</span></span>
-            ${key === 'size' ? '' : `<small style="color:${DIALS[key].color}"><b>${DIALS[key].name} ${e.dna[key]}</b></small>`}</span></button>`;
+            ${key === 'size' ? `<small><b>גודל: ${fmt(Math.max(...e.dims))} מ'</b></small>` : `<small style="color:${d.color}"><b>${d.name} ${e.dna[key]} מתוך 100</b></small><span class="dialBar"><i style="width:${e.dna[key]}%;background:${d.color}"></i></span><span class="dialCap"><span>${d.low}</span><span>${d.high}</span></span>`}</span></button>`;
       }).join('')}`;
   for (const e of ENTRIES) photoOf(e).then((ph) => {
     const box = document.querySelector(`[data-ph="${e.uid}"]`);
     if (box) box.innerHTML = ph ? `<img src="${ph.src}" alt="${e.label}" loading="lazy" />` : '<i>אין תמונה חופשית</i>';
   });
+  markHits($('gallery'));
   $('status').innerHTML = `<b>כל המודלים באותו גודל הדפסה</b>, וקנה המידה של כל אחד כתוב לידו. הסדר: מהקטן לגדול לפי <b>${SORTS.find((x) => x[0] === key)[1]}</b>.`;
   $('scaleKey').textContent = '';
 }
@@ -238,6 +244,71 @@ $('gallery').addEventListener('click', (e) => {
 // השוואה: שני בניינים זה לצד זה, ומתחתם מה משותף ומה מפריד.
 const WORD = (d) => (d <= 10 ? 'זהה' : d <= 30 ? 'קרוב' : 'מנוגד');
 const pole = (i, n) => (n >= 60 ? DIALS[i].high : n <= 40 ? DIALS[i].low : 'באמצע');
+// ---- חיפוש בתוך הדף: עזרים. פונקציות מוכרזות, כדי שיהיו זמינות מכל מקום בקובץ ----
+function norm(s) { return String(s || '').toLowerCase().replace(/[־\-'"׳״.,:]/g, ' '); }
+function qWords() { return norm(document.getElementById('q').value).split(/\s+/).filter(Boolean); }
+function qHitText(text) { return qWords().every((w) => text.includes(w)); }
+function etext(e) {
+  if (!etext.m) etext.m = new Map(ENTRIES.map((x) => { const m = metaOf(x); return [x.uid, norm([x.label, x.sub, x.titleEn, x.en, x.place, x.year, x.name, x.typology, x.thesis, x.also, x.kind, m.arch, m.style, m.cult, m.country, m.continent, m.region, m.period && m.period.name].join(' '))]; }));
+  return etext.m.get(e.uid) || '';
+}
+function qHit(e) { const w = qWords(); return !w.length || w.every((x) => etext(e).includes(x)); }
+function qHitItem(it) { return !qWords().length || ENTRIES.some((e) => e.id === it.id && qHit(e)) || qHitText(norm([it.name, it.en, it.typology, it.also].join(' '))); }
+// כשהמילה נמצאה בטקסט שאינו מוצג בכרטיס, מציגים את השורה שבה היא נמצאה
+function qWhy(e) {
+  const w = qWords();
+  if (!w.length || !e) return '';
+  const m = metaOf(e), seen = norm([e.label, e.titleEn, e.sub, e.en, e.place, e.year].join(' '));
+  if (w.every((x) => seen.includes(x))) return '';
+  const f = [e.thesis, e.typology, e.also, m.style, m.cult, m.country, m.continent, m.region, m.period && m.period.name, e.kind, e.name].find((s) => s && w.some((x) => !seen.includes(x) && norm(s).includes(x)));
+  return f ? `<small class="qWhy">נמצא ב: ${f}</small>` : '';
+}
+function pairText(p) { return norm([p.q, p.story, p.A.label, p.B.label, p.A.sub, p.B.sub, KINDS.find((k) => k.key === p.kind).name, ...(p.points || []).flat()].join(' ')); }
+function qCount(found, total) { const el = document.getElementById('qInfo'); if (!qWords().length) return; el.textContent = found ? `נמצאו ${found} מתוך ${total}` : 'לא נמצא'; el.className = found ? '' : 'none'; }
+function placeOf(mode) { return { model: 'חיפוש בספרייה', gallery: 'חיפוש בגלריה', compare: 'חיפוש בהשוואות', prints: 'חיפוש בטבלת ההדפסות' }[mode]; }
+function resetQuery(mode) { const q = document.getElementById('q'); q.value = ''; q.placeholder = placeOf(mode); document.getElementById('qx').hidden = true; q.parentElement.classList.remove('on'); document.getElementById('qInfo').textContent = ''; }
+// מסמן את מילות החיפוש בטקסט שעל המסך
+function markHits(root) {
+  const words = qWords().filter((w) => w.length > 1);
+  if (!words.length || !root) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+  while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('mark.qm, select, option, script, style')) nodes.push(walk.currentNode);
+  for (const n of nodes) {
+    const low = n.nodeValue.toLowerCase(); let at = -1, len = 0;
+    for (const w of words) { const i = low.indexOf(w); if (i >= 0 && (at < 0 || i < at)) { at = i; len = w.length; } }
+    if (at < 0) continue;
+    const hit = n.splitText(at); hit.splitText(len);
+    const m = document.createElement('mark'); m.className = 'qm'; hit.parentNode.replaceChild(m, hit); m.appendChild(hit);
+  }
+}
+// תובנה מחושבת לכל זוג בניינים: נגזרת מהנתונים (זמן, מקום, יוצר, גודל וארבעת המכוונים), ולכן קיימת גם להשוואה חופשית.
+function autoInsight(A, B, { shared, top, ratio, low }) {
+  const ma = metaOf(A), mb = metaOf(B), gap = Math.abs(ma.yr - mb.yr), sim = similarity(A.dna, B.dna), sameArch = ma.arch === mb.arch && !!A.en && A.en === B.en;
+  const [old, neu] = ma.yr <= mb.yr ? [A, B] : [B, A], yr = (n) => (n < 0 ? `${-n} לפנה"ס` : n), samePeriod = ma.period && mb.period && ma.period.name === mb.period.name;
+  const head = sameArch ? `שפה אחת, שני בניינים: ${ma.arch}`
+    : sim >= 80 && gap >= 300 ? `קרבה על פני ${gap} שנים: דמיון של ${sim}%`
+    : sim <= 55 && gap <= 60 ? `בני אותו זמן, שפות רחוקות: דמיון של ${sim}%`
+    : sim >= 80 ? `שני בניינים קרובים: דמיון של ${sim}%`
+    : sim <= 55 ? `שתי שפות רחוקות: דמיון של ${sim}% בלבד`
+    : `קרובים בחלק, רחוקים בחלק: דמיון של ${sim}%`;
+  const time = gap < 15 ? `נבנו כמעט באותו זמן: ${yr(ma.yr)} ו-${yr(mb.yr)}${samePeriod ? ', באותה תקופה: ' + ma.period.name : ''}`
+    : `<b>${gap} שנים</b> מפרידות ביניהם. ${nm(old)} (${yr(Math.min(ma.yr, mb.yr))}) קודם ל${nm(neu)} (${yr(Math.max(ma.yr, mb.yr))})${ma.period && mb.period ? (samePeriod ? ', ושניהם באותה תקופה: ' + ma.period.name : `. התקופות: ${ma.period.name} מול ${mb.period.name}`) : ''}`;
+  const place = ma.country === mb.country ? `שניהם ב${ma.country}` : ma.continent === mb.continent ? `אותה יבשת (${ma.continent}), מדינות שונות: ${ma.country} מול ${mb.country}` : `שתי יבשות: ${ma.country} (${ma.continent}) מול ${mb.country} (${mb.continent})`;
+  const who = sameArch ? 'אותו אדריכל, ולכן ההבדלים הם התפתחות בתוך שפה אחת' : `${ma.arch} מול ${mb.arch}${ma.style !== mb.style ? `. הסגנון: ${ma.style} מול ${mb.style}` : `. אותו סגנון: ${ma.style}`}`;
+  const hRatio = Math.max(A.dims[2], B.dims[2]) / Math.max(0.1, Math.min(A.dims[2], B.dims[2]));
+  const ask = sameArch ? `מה נשאר קבוע אצל ${ma.arch} בין שני הבניינים, ומה השתנה ב${top.d.name}?`
+    : top.df > 30 ? `למה ה${top.d.name} כל כך שונה: בגלל האקלים, החומר, או מה שהבית רוצה להראות?`
+    : gap >= 300 ? `איך שני בניינים במרחק של ${gap} שנים מגיעים לתשובה כל כך קרובה?`
+    : 'מה ההבדל בין שני הבניינים שארבעת המכוונים לא תופסים?';
+  return `<div class="insAuto"><h5>${head}<small>תובנה מחושבת. הזמן, המקום והגודל הם נתונים; המכוונים והדמיון הם הערכה.</small></h5><ul>
+    <li><b>זמן:</b> ${time}.</li>
+    <li><b>מקום:</b> ${place}${ma.cult && mb.cult && ma.cult !== mb.cult ? `. התרבות: ${ma.cult} מול ${mb.cult}` : ''}.</li>
+    <li><b>מי בנה:</b> ${who}.</li>
+    <li><b>מה הכי קרוב:</b> ${shared.length ? shared.join(', ') + ' (הפרש של עד 10 נקודות)' : `${low.d.name}, וגם שם הפרש של ${low.df} נקודות. אין מכוון זהה`}.</li>
+    <li><b>מה הכי מפריד:</b> ${top.d.name}, הפרש של ${top.df} נקודות. ${nm(A)} ${pole(top.i, A.dna[top.i])} (${A.dna[top.i]}), ${nm(B)} ${pole(top.i, B.dna[top.i])} (${B.dna[top.i]}).</li>
+    <li><b>גודל:</b> ${ratio < 1.3 ? 'אורך דומה' : `הגדול ארוך פי ${fmt(ratio)}`}${hRatio < 1.3 ? ', וגובה דומה' : `, והגבוה גבוה פי ${fmt(hRatio)}`}. האורך: ${fmt(Math.max(A.dims[0], A.dims[1]))} מ' מול ${fmt(Math.max(B.dims[0], B.dims[1]))} מ'. בהדפסה: 1:${A.plate.ratio} מול 1:${B.plate.ratio}.</li>
+    </ul><p class="ask">שאלה לחקירה: ${ask}</p></div>`;
+}
 function layoutCompare() {
   clearStage();
   const A = hasUid(state.cmp[0]), B = hasUid(state.cmp[1]);
@@ -270,14 +341,10 @@ function layoutCompare() {
   // התובנה מוצגת מיד מתחת לבחירה, לפני המודלים: קודם הפרשנות, אחריה מה שהמכוונים מראים.
   $('cmpIns').hidden = false;
   $('cmpIns').style.setProperty('--k', K ? K.color : 'var(--ink)');
-  $('cmpIns').innerHTML = `<p class="insTop"><b>${nm(A)}</b> מול <b>${nm(B)}</b>${K ? `<span class="insKind">${ICON[pair.kind]} ${K.name}</span>` : '<span class="insKind free">השוואה חופשית: מחושבת מהמכוונים בלבד</span>'}</p>
+  $('cmpIns').innerHTML = `<p class="insTop"><b>${nm(A)}</b> מול <b>${nm(B)}</b>${K ? `<span class="insKind">${ICON[pair.kind]} ${K.name}</span>` : '<span class="insKind free">השוואה שלך: התובנה מחושבת מהנתונים</span>'}</p>
     ${pair ? `<p class="insQ">${pair.q}</p><p class="insStory">${pair.story} <i>(פרשנות)</i></p>` : ''}
     ${pair && pair.points ? `<table class="insPts"><tr><th></th><th>${nm(flip ? B : A)}</th><th>${nm(flip ? A : B)}</th></tr>${pair.points.map(([k, x, y]) => `<tr><th>${k}</th><td>${x}</td><td>${y}</td></tr>`).join('')}</table>` : ''}
-    <ul class="cmpIns">
-      <li><b>משותף במכוונים:</b> ${shared.length ? shared.join(', ') : 'אין מכוון זהה. שתי שפות שונות'}.</li>
-      <li><b>מה מפריד:</b> ${top.d.name}. ${A.label} ${pole(top.i, A.dna[top.i])} (${A.dna[top.i]}), ${B.label} ${pole(top.i, B.dna[top.i])} (${B.dna[top.i]}).</li>
-      <li><b>גודל:</b> ${ratio < 1.3 ? 'שני הבניינים בגודל דומה' : `הגדול ארוך פי ${fmt(ratio)} מהקטן`}. בהדפסה שניהם באותו גודל: ${A.label} ב-1:${A.plate.ratio}, ${B.label} ב-1:${B.plate.ratio}.</li>
-    </ul>`;
+    ${autoInsight(A, B, { shared, top, ratio, low: diffs[diffs.length - 1] })}`;
   $('status').innerHTML = `הדמיון בין שני הגנומים: <b>${similarity(A.dna, B.dna)}%</b>. המספרים הם פרשנות של הבניין, לא מדידה.`;
   $('scaleKey').textContent = same ? 'שני הבניינים באותו קנה מידה.' : 'כל בניין מוגדל למלוא המסגרת. הגודל האמיתי כתוב מתחת לשם.';
   setSun(0.4);
@@ -318,11 +385,11 @@ function remember() {
   if (restoring || !state.item) return;
   trail.push({ mode: state.mode, id: state.item.id, key: state.item.key, cmp: [...state.cmp], cm: state.cm, kind: state.kind, pv: state.printView, long: state.long });
   if (trail.length > 40) trail.shift();
-  $('backBtn').hidden = false;
+  $('backBtn').disabled = false;
 }
 function goBack() {
   const s = trail.pop();
-  $('backBtn').hidden = !trail.length;
+  $('backBtn').disabled = !trail.length;
   if (!s) return;
   restoring = true;
   Object.assign(state, { cmp: s.cmp, cm: s.cm, kind: s.kind, printView: s.pv, long: s.long });
@@ -331,7 +398,7 @@ function goBack() {
   restoring = false;
 }
 function setMode(mode) {
-  if (mode !== state.mode) remember();
+  if (mode !== state.mode) { remember(); resetQuery(mode); }
   state.mode = mode;
   document.body.className = mode;
   [...$('mode').children].forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
@@ -390,12 +457,14 @@ function radarSvg(dna, orig, r = 50) {
 
 // ---------- ממשק ----------
 function renderList() {
-  $('list').innerHTML = [state.item.id === 'photo' ? state.item : null, ...LIBRARY]
-    .filter(Boolean)
+  const all = [state.item.id === 'photo' ? state.item : null, ...LIBRARY].filter(Boolean), inModel = state.mode === 'model', shown = inModel ? all.filter((it) => it.id === 'photo' || qHitItem(it)) : all;
+  if (inModel) qCount(shown.length, all.length);
+  $('list').innerHTML = (shown.length ? '' : '<p class="qEmpty">לא נמצא דבר בספרייה.</p>') + shown
     .map((it) => `<button class="item ${it.id === state.item.id ? 'on' : ''}" data-id="${it.id}" type="button">
       <svg viewBox="-16 -16 32 32" width="30" height="30">${radarSvg(it.dna, null, 14)}</svg>
-      <span><strong>${it.name}</strong><small>${it.en ? `<span dir="ltr">${it.en}</span>` : it.typology}</small></span></button>`)
+      <span><strong>${it.name}</strong><small>${it.en ? `<span dir="ltr">${it.en}</span>` : it.typology}</small>${inModel ? qWhy(ENTRIES.find((e) => e.id === it.id && qHit(e))) : ''}</span></button>`)
     .join('');
+  if (inModel) markHits($('list'));
 }
 $('list').addEventListener('click', (e) => {
   const b = e.target.closest('.item');
@@ -573,7 +642,7 @@ $('viewBar').addEventListener('click', (e) => {
   } else if (b.id === 'spinBtn') controls.autoRotate = !controls.autoRotate;
   $('spinBtn').classList.toggle('on', controls.autoRotate);
 });
-$('sortBar').innerHTML = '<span>סדר לפי</span>' + SORTS.map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('');
+$('sortBar').innerHTML = '<b class="crumb">גלריה</b><span>סדר לפי</span>' + SORTS.map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('');
 const markSort = () => [...$('sortBar').querySelectorAll('button')].forEach((b) => b.classList.toggle('on', b.dataset.k === String(state.sort)));
 $('sortBar').addEventListener('click', (e) => {
   const k = e.target.dataset.k;
@@ -590,6 +659,13 @@ const pairOf = (a, b) => PAIRS.find((p) => (p.a === a && p.b === b) || (p.a === 
   $(id).innerHTML = opts;
   $(id).onchange = (e) => { state.cmp[i] = e.target.value; renderPairs(); layoutCompare(); syncUrl(); };
 });
+$('cmpChips').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-chip]');
+  if (!b) return;
+  const u = b.dataset.chip, [x, y] = state.cmp;
+  state.cmp = !x ? [u, ''] : x === u ? ['', ''] : !y ? [x, u] : [u, '']; // לחיצה ראשונה, שנייה, ואז מתחילים מחדש
+  renderPairs(); layoutCompare(); syncUrl();
+});
 // שני מנגנונים נפרדים: השוואות שהוכנו מראש (מתויקות לפי סוג התובנה), והשוואה חופשית של המשתמשת. מעבר ביניהם מאפס את הבחירה.
 function renderPairs() {
   const k = KINDS.find((x) => x.key === state.kind), ready = state.cm === 'ready';
@@ -600,9 +676,14 @@ function renderPairs() {
   $('cmpB').value = state.cmp[1] || '';
   $('cmpKinds').innerHTML = KINDS.map((x) => `<button type="button" data-kind="${x.key}" class="kindBtn${x.key === state.kind ? ' on' : ''}" style="--k:${x.color}">${ICON[x.key]}${x.name} · ${pairsOf(x.key).length}</button>`).join('');
   $('kindDef').textContent = k ? k.def : '';
-  $('stepPairs').classList.toggle('off', !k);
   $('stepPairs').style.setProperty('--k', k ? k.color : 'var(--line)');
-  $('cmpPairs').innerHTML = k ? pairsOf(state.kind).map((p) => `<button type="button" data-i="${p.i}" class="${p.a === state.cmp[0] && p.b === state.cmp[1] ? 'on' : ''}" title="${p.q}">${nm(p.A)} מול ${nm(p.B)}</button>`).join('') : '<em>קודם בוחרים סוג תובנה</em>';
+  const qw = qWords(), pl = (k ? pairsOf(state.kind) : qw.length && ready ? pairsOf() : []).filter((p) => qHitText(pairText(p)));
+  const chips = ENTRIES.filter(qHit);
+  if (ready) qCount(pl.length, k ? pairsOf(state.kind).length : pairsOf().length); else qCount(chips.length, ENTRIES.length);
+  $('stepPairs').classList.toggle('off', !k && !qw.length);
+  $('cmpChips').innerHTML = chips.length ? chips.map((e) => `<button type="button" data-chip="${e.uid}" class="${state.cmp.includes(e.uid) ? 'on' : ''}" title="${e.sub} · ${e.place}${e.place ? ', ' : ''}${e.year}">${state.cmp.includes(e.uid) ? `<b>${state.cmp.indexOf(e.uid) + 1}</b>` : ''}${e.label}</button>`).join('') : '<em>לא נמצא בניין שמתאים לחיפוש</em>';
+  $('cmpPairs').innerHTML = pl.length || k ? (pl.length ? '' : '<em>אין בסוג הזה השוואה שמתאימה לחיפוש</em>') + pl.map((p) => `<button type="button" data-i="${p.i}" class="${p.a === state.cmp[0] && p.b === state.cmp[1] ? 'on' : ''}" title="${p.q}">${nm(p.A)} מול ${nm(p.B)}</button>`).join('') : qw.length ? '<em>לא נמצאה השוואה שמתאימה לחיפוש</em>' : '<em>קודם בוחרים סוג תובנה, או מקלידים מילת חיפוש</em>';
+  markHits($('cmpReady')); markHits($('cmpChips'));
   $('cmpReset').hidden = !(state.kind || state.cmp[0] || state.cmp[1]);
 }
 function resetCompare(cm = state.cm) {
@@ -614,7 +695,7 @@ function resetCompare(cm = state.cm) {
 }
 { const cur = pairOf(state.cmp[0], state.cmp[1]); if (cur) { state.kind = cur.kind; state.cmp = [cur.a, cur.b]; } else if (hasUid(state.cmp[0]) && hasUid(state.cmp[1])) state.cm = 'free'; else state.cmp = ['', '']; }
 renderPairs();
-$('cmpMode').addEventListener('click', (e) => { const cm = e.target.dataset.cm; if (cm && cm !== state.cm) resetCompare(cm); });
+$('cmpMode').addEventListener('click', (e) => { const cm = e.target.dataset.cm; if (cm && cm !== state.cm) { resetQuery('compare'); resetCompare(cm); } });
 $('cmpReset').onclick = () => resetCompare();
 $('cmpKinds').addEventListener('click', (e) => {
   const b = e.target.closest('[data-kind]');
@@ -677,40 +758,43 @@ function printRows() {
   all.forEach((x, i) => baseOrd.set(x.e.uid, (i + 1) * 10));
   return all.map((x) => ({ ...x, r: rowOf(x.e.uid, baseOrd.get(x.e.uid)) })).sort((x, y) => x.f.ratio - y.f.ratio || rank(x.r.status) - rank(y.r.status) || x.r.ord - y.r.ord);
 }
-const PCOLS = { ord: ['סדר', (x) => x.r.ord], name: ['בניין', (x) => x.e.label], scale: ['קנה מידה וגודל', (x) => x.f.ratio * 1000 + Math.max(...x.f.size[0])], status: ['מצב', (x) => rank(x.r.status)], date: ['תאריך', (x) => x.r.printed_on || ''], note: ['הערה', (x) => x.r.note || ''] };
+const PCOLS = { ord: ['סדר', (x) => x.r.ord], name: ['בניין', (x) => x.e.label], year: ['שנה', (x) => metaOf(x.e).yr], scale: ['קנה מידה וגודל', (x) => x.f.ratio * 1000 + Math.max(...x.f.size[0])], status: ['מצב', (x) => rank(x.r.status)], date: ['תאריך', (x) => x.r.printed_on || ''], note: ['הערה', (x) => x.r.note || ''] };
 const pcol = () => { try { const c = JSON.parse(localStorage.getItem('ag-pcol') || 'null'); return c && PCOLS[c.k] ? c : null; } catch { return null; } };
 const cmpv = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : !a && b ? 1 : a && !b ? -1 : String(a).localeCompare(String(b), 'he')); // שדה ריק תמיד בסוף
 const stale = (x) => x.r.status === 'printed' && x.r.model_hash && x.r.model_hash !== hashOf(x.e);
 function layoutPrints() {
-  const psort = localStorage.getItem('ag-psort') || 'fam', base = printRows(), rows = psort === 'fam' ? base : groupRows(base, psort), done = rows.filter((x) => x.r.status === 'printed').length, next = rows.find((x) => x.r.status === 'next'), old = rows.filter(stale).length;
+  const psort = localStorage.getItem('ag-psort') || 'fam', every = printRows(), base = every.filter((x) => qHit(x.e)), rows = psort === 'fam' ? base : psort === 'none' ? [...base].sort((x, y) => metaOf(x.e).yr - metaOf(y.e).yr) : groupRows(base, psort), done = rows.filter((x) => x.r.status === 'printed').length, next = rows.find((x) => x.r.status === 'next'), old = rows.filter(stale).length;
   // מיון לפי עמודה: פועל בתוך הקבוצות של הסידור הנוכחי. לחיצה שלישית מחזירה לסדר הרגיל.
   const col = pcol();
-  if (col) { const f = PCOLS[col.k][1], byGrp = (x) => (psort === 'fam' ? x.f.ratio : x.g.order); rows.sort((x, y) => byGrp(x) - byGrp(y) || col.d * cmpv(f(x), f(y))); }
+  if (col) { const f = PCOLS[col.k][1], byGrp = (x) => (psort === 'fam' ? x.f.ratio : psort === 'none' ? 0 : x.g.order); rows.sort((x, y) => byGrp(x) - byGrp(y) || col.d * cmpv(f(x), f(y))); }
   const th = (k) => `<th><button type="button" class="colBtn${col && col.k === k ? ' on' : ''}" data-col="${k}" title="מיון לפי העמודה">${PCOLS[k][0]}<i>${col && col.k === k ? (col.d > 0 ? '↑' : '↓') : '↕'}</i></button></th>`;
   let fam = 0, grp = null;
   const cnt = Object.fromEntries(STATUS.map(([k]) => [k, rows.filter((x) => x.r.status === k).length])), nm = Object.fromEntries(STATUS);
   const lights = ['printed', 'next', 'fix', 'queue'];
-  $('prints').innerHTML = `<div class="lights"><span class="prog">${lights.map((k) => (cnt[k] ? `<i style="flex:${cnt[k]};background:${LIGHT[k]}" title="${nm[k]}: ${cnt[k]}"></i>` : '')).join('')}</span>
+  qCount(base.length, every.length);
+  $('prints').innerHTML = `<div class="psort tools"><b class="crumb">הדפסות</b><span>קיבוץ</span>${[...PSORTS, ['none', 'בלי קיבוץ: רצף אחד']].map(([k, n]) => `<button type="button" data-psort="${k}" aria-pressed="${k === psort}">${n}</button>`).join('')}<i class="sep"></i><span>מיון: לחיצה על כותרת עמודה${psort === 'none' ? ', על <b>כל הטבלה</b>' : ', בתוך כל קבוצה'}. ${col ? `עכשיו לפי <b>${PCOLS[col.k][0]}</b>` : psort === 'none' ? 'עכשיו לפי <b>שנה</b>' : ''}</span></div>
+    <div class="lights"><span class="prog">${lights.map((k) => (cnt[k] ? `<i style="flex:${cnt[k]};background:${LIGHT[k]}" title="${nm[k]}: ${cnt[k]}"></i>` : '')).join('')}</span>
       ${lights.map((k) => `<span class="leg"><span class="lamp" style="background:${LIGHT[k]}">${ICON[k]}</span><b>${cnt[k]}</b> ${nm[k]}</span>`).join('')}
       <span class="leg sepL">${ICON.down} הורדת הקובץ</span><span class="leg">${ICON.eye} איך יודפס</span></div>
     <h3><b>הודפסו ${done} מתוך ${rows.length}.</b> <span>${next ? `הבא בתור: <b>${next.e.label}</b>, 1:${next.f.ratio}.` : 'עוד לא נבחר הבא בתור: בחרו "הבא בתור" בעמודת המצב.'}${old ? ` <b>${old} מודלים עודכנו אחרי שהודפסו.</b>` : ''}</span>
       <button type="button" id="csvBtn">${ICON.table} הורדת הטבלה</button></h3>
-    <div class="psort"><span>סידור לפי:</span>${PSORTS.map(([k, n]) => `<button type="button" data-psort="${k}" aria-pressed="${k === psort}">${n}</button>`).join('')}</div>
     <table class="ptab"><thead><tr>${Object.keys(PCOLS).map(th).join('')}<th>הקובץ העדכני</th></tr></thead><tbody>
     ${rows.map((x) => {
-      const { e, f, r } = x, head = f.ratio !== fam ? `<tr class="fam" style="--f:${FAM_COLOR[f.ratio]}"><td colspan="7">${ICON.house} <b>${f.name}</b> · קנה מידה אחיד 1:${f.ratio} · ${rows.filter((y) => y.f.ratio === f.ratio && y.r.status === 'printed').length} מתוך ${rows.filter((y) => y.f.ratio === f.ratio).length} הודפסו</td></tr>` : '';
+      const { e, f, r } = x, head = f.ratio !== fam ? `<tr class="fam" style="--f:${FAM_COLOR[f.ratio]}"><td colspan="8">${ICON.house} <b>${f.name}</b> · קנה מידה אחיד 1:${f.ratio} · ${rows.filter((y) => y.f.ratio === f.ratio && y.r.status === 'printed').length} מתוך ${rows.filter((y) => y.f.ratio === f.ratio).length} הודפסו</td></tr>` : '';
       fam = f.ratio;
-      const g = x.g, gHead = g && g.key !== grp ? `<tr class="fam grp"><td colspan="7"><b>${g.title}</b> · ${g.detail} · ${g.n === 1 ? 'מודל אחד' : g.n + ' מודלים'}</td></tr>` : '';
+      const g = x.g, gHead = g && g.key !== grp ? `<tr class="fam grp"><td colspan="8"><b>${g.title}</b> · ${g.detail} · ${g.n === 1 ? 'מודל אחד' : g.n + ' מודלים'}</td></tr>` : '';
       if (g) grp = g.key;
       return `${psort === 'fam' ? head : gHead}<tr data-uid="${e.uid}" class="s-${r.status}" style="--l:${LIGHT[r.status]};--f:${FAM_COLOR[f.ratio]}">
         <td><input type="number" class="ord" value="${r.ord}" min="0" max="99999" aria-label="מקום בתור" /></td>
-        <td><b>${e.label}</b> ${en(e.titleEn)}<small>${e.sub} · ${e.place}${e.place ? ', ' : ''}${e.year}</small></td>
+        <td><b>${e.label}</b> ${en(e.titleEn)}<small>${e.sub} · ${e.place}</small>${qWhy(e)}</td>
+        <td><b>${e.year}</b></td>
         <td><b class="famTag">1:${f.ratio}</b><small>${f.n > 1 ? 'שני מגשים' : 'מגש אחד'} · ${f.size.map((s) => `${s[0]} × ${s[1]} × ${s[2]}`).join(' + ')} מ"מ</small></td>
         <td><span class="stCell"><span class="lamp" style="background:${LIGHT[r.status]}">${ICON[r.status]}</span><select class="st" aria-label="מצב">${STATUS.map(([k, n]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${n}</option>`).join('')}</select></span>${stale(x) ? '<small class="warn">המודל עודכן אחרי ההדפסה</small>' : ''}</td>
         <td><input type="date" class="dt" value="${r.printed_on || ''}" aria-label="תאריך ההורדה או ההדפסה" title="נרשם לבד בהורדת הקובץ" /></td>
         <td><input type="text" class="nt" value="${esc(r.note)}" maxlength="300" placeholder="צבע, חומר, מה לתקן" aria-label="הערה" /></td>
         <td>${f.n > 1 ? f.size.map((_, i) => `<button type="button" class="dl" data-i="${i}" title="הורדת מגש ${i + 1}">${ICON.down} מגש ${i + 1}</button>`).join(' ') : `<button type="button" class="dl" data-i="0">${ICON.down} הורדה</button>`} <button type="button" class="pv" title="איך יודפס" aria-label="איך יודפס">${ICON.eye}</button></td></tr>`;
-    }).join('')}</tbody></table>`;
+    }).join('')}</tbody></table>${rows.length ? '' : '<p class="qEmpty">לא נמצא בניין שמתאים לחיפוש.</p>'}`;
+  markHits($('prints').querySelector('tbody'));
   printStatus();
   $('scaleKey').textContent = '';
 }
@@ -855,32 +939,20 @@ select(withProject(state.item, q.get('p')), q.get('d') ? state.dna : null);
 setMode(state.mode);
 
 // חיפוש לפי מילות מפתח בסרגל הראשי: בניינים, אדריכלים, סגנונות, מקומות, תקופות והשואות. כל המילים צריכות להימצא.
-const norm = (s) => String(s || '').toLowerCase().replace(/[־\-'"׳״.,:]/g, ' ');
-const SEARCH = [
-  ...ENTRIES.map((e) => { const m = metaOf(e); return { e, text: norm([e.label, e.sub, e.titleEn, e.en, e.place, e.year, e.name, e.typology, e.thesis, e.also, e.kind, m.arch, m.style, m.cult, m.country, m.continent, m.region, m.period && m.period.name].join(' ')) }; }),
-  ...pairsOf().map((p) => ({ p, text: norm([p.q, p.story, p.A.label, p.B.label, p.A.sub, p.B.sub, KINDS.find((k) => k.key === p.kind).name, 'השוואה'].join(' ')) })),
-];
+// חיפוש בתוך הדף הנוכחי בלבד: מסנן תוך כדי הקלדה, מסמן את המילה, והאיפוס מחזיר את הכול. מעבר לדף אחר מאפס אותו.
 function runSearch() {
-  const words = norm($('q').value).split(/\s+/).filter(Boolean), box = $('qRes');
-  $('qx').hidden = !$('q').value;
-  if (!words.length) { box.hidden = true; return; }
-  const hits = SEARCH.filter((x) => words.every((w) => x.text.includes(w))), es = hits.filter((x) => x.e).slice(0, 8), ps = hits.filter((x) => x.p).slice(0, 6);
-  box.hidden = false;
-  box.innerHTML = !hits.length ? '<p>לא נמצא דבר. נסו שם של אדריכל, סגנון, מדינה או חומר.</p>' :
-    (es.length ? `<h4>בניינים · ${hits.filter((x) => x.e).length}</h4>` + es.map((x) => `<button type="button" data-e="${x.e.uid}"><b>${x.e.label}</b><small>${x.e.sub} · ${x.e.place ? x.e.place + ', ' : ''}${x.e.year}</small></button>`).join('') : '') +
-    (ps.length ? `<h4>השוואות · ${hits.filter((x) => x.p).length}</h4>` + ps.map((x) => `<button type="button" data-p="${x.p.i}"><b>${nm(x.p.A)} מול ${nm(x.p.B)}</b><small>${x.p.q}</small></button>`).join('') : '');
+  const on = !!$('q').value.trim();
+  $('qx').hidden = !on;
+  $('q').parentElement.classList.toggle('on', on);
+  if (!on) { $('qInfo').textContent = ''; $('qInfo').className = ''; }
+  if (state.mode === 'gallery') layoutGallery();
+  else if (state.mode === 'prints') layoutPrints();
+  else if (state.mode === 'compare') renderPairs();
+  else renderList();
 }
-function clearSearch() { $('q').value = ''; runSearch(); }
-$('q').addEventListener('input', runSearch);
-$('q').addEventListener('focus', runSearch);
-$('q').addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
-$('qx').onclick = () => { clearSearch(); $('q').focus(); };
-$('qRes').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button');
-  if (!b) return;
-  if (b.dataset.p) openPair(PAIRS[b.dataset.p]);
-  else { const e = byUid(b.dataset.e); setMode('model'); select(withProject(byId(e.id), e.key)); }
-  $('qRes').hidden = true;
-});
-document.addEventListener('click', (e) => { if (!e.target.closest('.search')) $('qRes').hidden = true; });
+let qTimer = 0;
+$('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(runSearch, 90); });
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('q').value = ''; runSearch(); } });
+$('qx').onclick = () => { $('q').value = ''; runSearch(); $('q').focus(); };
+$('q').placeholder = placeOf(state.mode);
 $('backBtn').onclick = goBack;
