@@ -386,7 +386,7 @@ body.compare .view { min-height: 330px; }
 /* מה שהודפס נסוג לאפור בהיר, כדי שהעין תלך אל מה שנשאר */
 .ptab tr.s-printed td, .ptab tr.s-printed small, .ptab tr.s-printed .famTag, .ptab tr.s-printed .en { color: #bdbdb8; }
 .ptab tr.s-printed input, .ptab tr.s-printed select { color: #b0b0ab; background: #f8f8f6; }
-.ptab tr.s-printed .dl, .ptab tr.s-printed .pv { opacity: 0.55; }
+/* כפתורי ההורדה והתצוגה נשארים בצבע מלא גם בשורה שהודפסה: הם תמיד פעילים */
 .ptab tr.s-printed td:nth-child(2) b { text-decoration: none; }
 .colBtn { font: inherit; font-size: 12px; font-weight: 700; color: var(--mute); border: 0; background: none; padding: 2px 0; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; box-shadow: none !important; }
 .colBtn i { font-style: normal; opacity: 0.45; }

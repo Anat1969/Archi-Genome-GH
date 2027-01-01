@@ -516,15 +516,16 @@ $('printBtn').onclick = () => {
   rebuild(true);
   update();
 };
-function saveStl(e, dna, tag, long) {
+function saveStl(e, dna, tag, long, only = -1) {
   const pl = plateFor(e.type, dna, long, e.dna), links = [];
   pl.plates.forEach((x, i) => {
+    if (only >= 0 && i !== only) return;
     const name = `${(e.titleEn || e.id).replace(/[^A-Za-z0-9]+/g, '-')}${tag}_1to${pl.ratio}${pl.plates.length > 1 ? `_plate${i + 1}of${pl.plates.length}` : ''}.stl`;
     const url = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'application/octet-stream' }));
     links.push([name, url]);
     // הקובץ הראשון יורד מיד, בתוך הלחיצה עצמה: דפדפן חוסם הורדה שמגיעה באיחור, אחרי כמה הורדות רצופות. השני יורד מיד אחריו.
     const go = () => { const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); };
-    i ? setTimeout(go, i * 700) : go();
+    i && only < 0 ? setTimeout(go, i * 700) : go();
     setTimeout(() => URL.revokeObjectURL(url), 300000);
   });
   // גיבוי: קישור ישיר לכל קובץ, למקרה שהדפדפן חסם את ההורדה האוטומטית
@@ -708,7 +709,7 @@ function layoutPrints() {
         <td><span class="stCell"><span class="lamp" style="background:${LIGHT[r.status]}">${ICON[r.status]}</span><select class="st" aria-label="מצב">${STATUS.map(([k, n]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${n}</option>`).join('')}</select></span>${stale(x) ? '<small class="warn">המודל עודכן אחרי ההדפסה</small>' : ''}</td>
         <td><input type="date" class="dt" value="${r.printed_on || ''}" aria-label="תאריך ההורדה או ההדפסה" title="נרשם לבד בהורדת הקובץ" /></td>
         <td><input type="text" class="nt" value="${esc(r.note)}" maxlength="300" placeholder="צבע, חומר, מה לתקן" aria-label="הערה" /></td>
-        <td><button type="button" class="dl">${ICON.down} הורדה${f.n > 1 ? ', שני קבצים' : ''}</button> <button type="button" class="pv" title="איך יודפס" aria-label="איך יודפס">${ICON.eye}</button></td></tr>`;
+        <td>${f.n > 1 ? f.size.map((_, i) => `<button type="button" class="dl" data-i="${i}" title="הורדת מגש ${i + 1}">${ICON.down} מגש ${i + 1}</button>`).join(' ') : `<button type="button" class="dl" data-i="0">${ICON.down} הורדה</button>`} <button type="button" class="pv" title="איך יודפס" aria-label="איך יודפס">${ICON.eye}</button></td></tr>`;
     }).join('')}</tbody></table>`;
   printStatus();
   $('scaleKey').textContent = '';
@@ -748,7 +749,8 @@ $('prints').addEventListener('click', (ev) => {
   const tr = ev.target.closest('tr[data-uid]');
   if (!tr || !ev.target.closest('button')) return;
   const it = byUid(tr.dataset.uid);
-  if (ev.target.closest('.dl')) { saveStl(it, it.dna, '', 0); return editPrint(it.uid, { printed_on: today() }); } // הורדה היא יום ההדפסה: התאריך נרשם לבד
+  const dl = ev.target.closest('.dl');
+  if (dl) { saveStl(it, it.dna, '', 0, +dl.dataset.i); return rowOf(it.uid).printed_on === today() ? null : editPrint(it.uid, { printed_on: today() }); } // הורדה תמיד פתוחה, בכל מצב של השורה // הורדה היא יום ההדפסה: התאריך נרשם לבד
   state.printView = true; // תצוגת ההדפסה בקנה המידה המשפחתי, כמו הקובץ שיורד
   state.long = 0;
   [...$('sizes').children].forEach((x) => x.classList.toggle('on', x.dataset.long === '0'));
