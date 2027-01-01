@@ -333,3 +333,52 @@ body.compare .cmpPhoto:not([hidden]) { display: block; }
 .why { margin-top: 6px; font-size: 12px; line-height: 1.45; }
 .why summary { cursor: pointer; color: var(--mute); }
 .why[open] summary { margin-bottom: 4px; }
+
+/* מסך ההשוואה: שלוש רמות. רמה ראשונה המנגנון, רמה שנייה הצעדים הממוספרים, ומתחתם התובנה. */
+.tools.cmpNav { flex-direction: column; align-items: stretch; gap: 0; color: var(--ink); }
+.cmpL1 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-bottom: 8px; }
+.cmpNav .lvl { font-size: 12px; color: var(--mute); min-width: 74px; }
+.cmpNav .seg button { background: #fff; font-size: 15px; font-weight: 700; padding: 9px 18px; box-shadow: none; }
+.cmpNav .seg button.on { background: var(--ink); color: #fff; }
+.cmpAux { margin-inline-start: auto; display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--mute); }
+.cmpAux button, .tools .xBtn { font-size: 12px; padding: 5px 10px; background: #fff; }
+.tools .xBtn { color: #b23a48; font-weight: 700; }
+.xBtn[hidden], .cmpL2[hidden], .insBox[hidden], .cmpBox[hidden] { display: none !important; }
+.cmpL2 { border-right: 4px solid var(--ink); padding: 2px 14px 2px 0; display: flex; flex-direction: column; gap: 6px; }
+.step { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.step select { max-width: 300px; margin-inline-end: 16px; }
+.step > i { font-style: normal; font-weight: 900; width: 22px; height: 22px; display: inline-grid; place-items: center; background: var(--ink); color: #fff; font-size: 12px; }
+.step .def { font-size: 12px; color: var(--mute); margin-inline-start: 8px; }
+.step.off { opacity: 0.45; }
+.step.off > i { background: var(--mute); }
+.step em { font-style: normal; font-size: 12px; color: var(--mute); }
+#stepPairs { margin-right: 14px; padding-right: 12px; border-right: 4px solid var(--k, var(--line)); }
+.insBox { flex: none; margin-top: 8px; padding: 8px 14px; border-right: 8px solid var(--k, var(--ink)); background: #fffbe0; font-size: 13.5px; line-height: 1.5; }
+body:not(.compare) .insBox { display: none; }
+.insTop { font-size: 12.5px; color: var(--mute); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.insTop b { color: var(--ink); }
+.insKind { display: inline-flex; gap: 5px; align-items: center; color: var(--k); font-weight: 700; margin-inline-start: 6px; }
+.insKind .ic { width: 15px; height: 15px; }
+.insKind.free { color: var(--mute); font-weight: 400; }
+.insQ { font-size: 19px; font-weight: 900; line-height: 1.25; margin: 2px 0; }
+.insWait { color: var(--mute); }
+.insWait b { color: var(--ink); }
+.insBox .cmpIns { font-size: 12.5px; color: #444; margin-top: 4px; }
+.insPts { border-collapse: collapse; margin: 6px 0 2px; font-size: 12.5px; width: 100%; }
+.insPts th, .insPts td { text-align: right; padding: 3px 8px; vertical-align: top; box-shadow: inset 0 -1px 0 rgba(0,0,0,.08); }
+.insPts tr:first-child th { font-size: 12px; color: var(--mute); }
+.insPts th:first-child { white-space: nowrap; color: var(--k); width: 1%; }
+/* חיפוש בסרגל הראשי */
+.search { position: relative; display: flex; align-items: center; background: var(--soft); box-shadow: var(--shadow); }
+.search input { font: inherit; font-size: 14px; border: 0; background: transparent; padding: 9px 12px; width: 250px; outline: none; }
+.search input::-webkit-search-cancel-button { display: none; }
+#qx { font: inherit; border: 0; background: var(--ink); color: #fff; width: 28px; height: 28px; margin-inline-end: 5px; cursor: pointer; }
+#qRes { position: absolute; top: 100%; right: 0; z-index: 30; width: 380px; max-width: 92vw; max-height: 70vh; overflow: auto; background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.22); padding: 6px; }
+#qRes h4 { font-size: 12px; color: var(--mute); margin: 6px 6px 2px; font-weight: 500; }
+#qRes p { padding: 8px; font-size: 13px; color: var(--mute); }
+#qRes button { display: block; width: 100%; text-align: right; font: inherit; font-size: 13.5px; border: 0; background: #fff; padding: 6px 8px; cursor: pointer; }
+#qRes button:hover { background: var(--soft); }
+#qRes small { display: block; color: var(--mute); font-size: 12px; }
+@media (max-width: 900px) { .search input { width: 150px; } .cmpAux { margin-inline-start: 0; } .bar { flex-wrap: wrap; gap: 10px; } }
+body.compare .stage { overflow-y: auto; }
+body.compare .view { min-height: 330px; }
