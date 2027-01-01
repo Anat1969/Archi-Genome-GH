@@ -85,6 +85,23 @@ const cm3 = (geo) => { const dv = new DataView(toSTL(geo, 0, 1).buffer), n = dv.
   for (const { e, r, f } of own) { assert.ok(r <= f.ratio, `${e.titleEn}: צריך 1:${r}, והמשפחה היא 1:${f.ratio}`); assert.ok(plateFor(e.type, e.dna, 0).fits, `${e.titleEn}: לא נכנס למדפסת בקנה המידה של המשפחה`); }
   for (const f of FAMILIES) { const m = Math.max(...own.filter((x) => x.f === f).map((x) => x.r)); assert.ok(m > f.ratio * 0.9, `משפחת ${f.name}: קנה המידה 1:${f.ratio} קטן מדי, הבניין הגדול צריך רק 1:${m}`); }
 }
+// עץ לא מרחף: מתחת לכל גזע, בכל מודל, יש משטח שהוא עומד עליו. נוסף אחרי שעץ בבית המפל נמצא באוויר בתוכנת ההדפסה.
+{
+  const THREE = await import('three');
+  for (const e of ENTRIES) {
+    const ps = buildParts(e.type, e.dna).map((p) => ({ c: p.c, g: p.g || new THREE.BoxGeometry(...p.s).applyMatrix4(p.m) })), T = [];
+    for (const p of ps) { if (p.c === 'trunk') continue; const q = p.g.index ? p.g.toNonIndexed() : p.g, a = q.attributes.position.array; for (let i = 0; i < a.length; i += 9) T.push([new THREE.Vector3(a[i], a[i + 1], a[i + 2]), new THREE.Vector3(a[i + 3], a[i + 4], a[i + 5]), new THREE.Vector3(a[i + 6], a[i + 7], a[i + 8])]); }
+    const ray = new THREE.Ray(), hit = new THREE.Vector3();
+    for (const p of ps.filter((x) => x.c === 'trunk')) {
+      p.g.computeBoundingBox();
+      const b = p.g.boundingBox, from = new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y + 0.6, (b.min.z + b.max.z) / 2);
+      ray.set(from, new THREE.Vector3(0, -1, 0));
+      let gap = Infinity;
+      for (const [A, B, C] of T) if (ray.intersectTriangle(A, B, C, false, hit)) gap = Math.min(gap, from.y - hit.y - 0.6);
+      assert.ok(gap < 0.1, `${e.titleEn}: עץ מרחף ${gap.toFixed(1)} מ' מעל הקרקע`);
+    }
+  }
+}
 // בתים שלוחים או מורמים מודפסים בחלקים שטוחים שמתלבשים זה על זה, ולא עם לוחות שתלויים באוויר. מספר החלקים הנפרדים נשמר כאן.
 for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3]]) {
   const e = ENTRIES.find((x) => x.titleEn === name), f = plateFor(e.type, e.dna, 0);
