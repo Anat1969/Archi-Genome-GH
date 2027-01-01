@@ -10,13 +10,15 @@
 export function siheyuan(b) {
   const { v, a, l, m } = b.d;
   const S = 21.22, X = (p) => (p - 297) / S, Z = (p) => (p - 112) / S;
-  const s = 0.79 + 0.3 * v, tw = (0.3 + 0.3 * m) * S, ef = (0.5 + 0.9 * l) * S, sill = 0.5 + 1.0 * (1 - a), k = 0.07, cl = 0.2, tp = 0.2 * S;
+  const s = 0.79 + 0.3 * v, tw = (0.3 + 0.3 * m) * S, ef = (0.5 + 0.9 * l) * S, sill = 0.5 + 1.0 * (1 - a), k = 0.07, cl = 0.2, tp = 0.26 * S;
   const F = 0.5, Fs = 0.3, HM = F + 2.67 * s, HS = Fs + 2.75 * s, HD = Fs + 2.45 * s, WH = 2.6;
+  // עובי מזערי להדפסה בטוחה ב-1:210: עמוד בקוטר 2 מ"מ, מחיצה ואגד בעובי 1.25 מ"מ. המידות האמיתיות דקות יותר, והן עובו בכוונה.
+  const PR = 0.21, PW = 0.131 * S, TH = 0.131 * S;
   const bx = (x1, x2, z1, z2, y1, y2, c = 'mat') => x2 - x1 > 1e-6 && z2 - z1 > 1e-6 && y2 - y1 > 1e-6 && b.bx(X(x1), X(x2), y1, y2, Z(z1), Z(z2), c);
-  const col = (x, z, y0, y1) => b.cyl(X(x), y0, Z(z), 0.17, y1 - y0, 'wood', { seg: 8 });
+  const col = (x, z, y0, y1) => b.cyl(X(x), y0, Z(z), PR, y1 - y0, 'wood', { seg: 8 });
   // חזית עץ בין עמודים: p מקומות העמודים, kinds לכל מפתח: w חלון מעל קיר אדן, d דלת, o מעבר פתוח. ax הציר שלאורכו רצה החזית.
   const front = (ax, q, p, kinds, y0, y1) => {
-    const h = 2.6, seg = (p0, p1, ya, yb, c) => (ax === 'x' ? bx(p0, p1, q - h, q + h, ya, yb, c) : bx(q - h, q + h, p0, p1, ya, yb, c));
+    const h = PW, seg = (p0, p1, ya, yb, c) => (ax === 'x' ? bx(p0, p1, q - h, q + h, ya, yb, c) : bx(q - h, q + h, p0, p1, ya, yb, c));
     for (const pp of p) (ax === 'x' ? col(pp, q, y0, y1) : col(q, pp, y0, y1));
     seg(p[0], p[p.length - 1], y1 - 0.4, y1, 'wood');
     kinds.forEach((kd, i) => { const p0 = p[i], p1 = p[i + 1], w = p1 - p0; if (kd === 'w') seg(p0, p1, y0, y0 + sill, 'mat'); if (kd === 'd') { seg(p0, p0 + 0.28 * w, y0, y1 - 0.4, 'wood'); seg(p1 - 0.28 * w, p1, y0, y1 - 0.4, 'wood'); } });
@@ -34,8 +36,8 @@ export function siheyuan(b) {
     if (ax === 'x') bx(a0, a1, ur - 3, ur + 3, y0 + top - 0.05, y0 + top + 0.25, 'metal'); else bx(ur - 3, ur + 3, a0, a1, y0 + top - 0.05, y0 + top + 0.25, 'metal');
   };
   // אגד העץ שעל המחיצה: המשולש שהגג מתלבש עליו
-  const truss = (ax, q, ur, hc, y0) => { const w = (hc - cl) * S, h = 0.1 * S, tri = (aa) => [[ur - w, 0], [ur + w, 0], [ur, hc - cl]].map(([u, y]) => (ax === 'x' ? [X(aa), y0 + y, Z(u)] : [X(u), y0 + y, Z(aa)])); b.hull(tri(q - h), tri(q + h), 'wood'); };
-  const around = (q) => [[q - 0.1 * S - k * S - tp, q - 0.1 * S - k * S], [q + 0.1 * S + k * S, q + 0.1 * S + k * S + tp]];
+  const truss = (ax, q, ur, hc, y0) => { const w = (hc - cl) * S, h = TH, tri = (aa) => [[ur - w, 0], [ur + w, 0], [ur, hc - cl]].map(([u, y]) => (ax === 'x' ? [X(aa), y0 + y, Z(u)] : [X(u), y0 + y, Z(aa)])); b.hull(tri(q - h), tri(q + h), 'wood'); };
+  const around = (q) => [[q - TH - k * S - tp, q - TH - k * S], [q + TH + k * S, q + TH + k * S + tp]];
 
   // === החלק הראשון: המגרש, המסדים, הקירות והחצר ===
   b.bx(X(282), X(636), -0.01, 0, Z(95), Z(832), 'ground');
@@ -46,7 +48,7 @@ export function siheyuan(b) {
   bx(297, 620, 112, 112 + tw, F, HM); bx(297, 297 + tw, 112, 262, F, HM); bx(620 - tw, 620, 112, 262, F, HM);
   front('x', 257, MX, ['w', 'w', 'd', 'w', 'w'], F, HM);
   for (const x of [329, 360, 427, 494, 557, 588]) col(x, 234, F, HM); // שורת העמודים הפנימית
-  for (const x of [428, 495]) { bx(x - 2, x + 2, 112 + tw, 200, F, HM, 'wood'); bx(x - 2, x + 2, 226, 236, F, HM, 'wood'); bx(x - 2, x + 2, 200, 226, HM - 0.4, HM, 'wood'); truss('x', x, 173, mHc, HM); }
+  for (const x of [428, 495]) { bx(x - PW, x + PW, 112 + tw, 200, F, HM, 'wood'); bx(x - PW, x + PW, 226, 236, F, HM, 'wood'); bx(x - PW, x + PW, 200, 226, HM - 0.4, HM, 'wood'); truss('x', x, 173, mHc, HM); }
   // --- שני בתי הצד, פונים אל החצר ---
   const SZ = [332, 394, 455, 514], sHc = 1.07;
   for (const [x0, x1, rear, fr, sg] of [[297, 385, 297, 373, 1], [536, 620, 620, 548, -1]]) {
@@ -55,13 +57,13 @@ export function siheyuan(b) {
     for (const z of [322, 525 - 8]) bx(Math.min(rear, fr), Math.max(rear, fr), z, z + 8, Fs, HS);
     front('z', fr, SZ, ['w', 'd', 'w'], Fs, HS);
     const ur = (rear + sg * 8 + fr) / 2, p0 = Math.min(rear + sg * tw, fr), p1 = Math.max(rear + sg * tw, fr), mid = (p0 + p1) / 2;
-    for (const z of [394, 455]) { bx(p0, mid - 10, z - 2, z + 2, Fs, HS, 'wood'); bx(mid + 10, p1, z - 2, z + 2, Fs, HS, 'wood'); bx(mid - 10, mid + 10, z - 2, z + 2, HS - 0.4, HS, 'wood'); }
+    for (const z of [394, 455]) { bx(p0, mid - 10, z - PW, z + PW, Fs, HS, 'wood'); bx(mid + 10, p1, z - PW, z + PW, Fs, HS, 'wood'); bx(mid - 10, mid + 10, z - PW, z + PW, HS - 0.4, HS, 'wood'); }
     truss('z', 455, ur, sHc, HS);
     bx(x0 + (sg > 0 ? 0 : 6), x1 - (sg > 0 ? 6 : 0), 298, 322, 0, 0.12, 'rock'); // מדרגה מהחצר אל מסד בית הצד
     // חדר השירות שמדרום לבית הצד
     const w0 = sg > 0 ? 297 : 540, w1 = sg > 0 ? 375 : 620;
     bx(w0, w1, 525, 590, 0, 0.15, 'floor'); bx(w0, w1, 584, 590, 0.15, HS); bx(sg > 0 ? 369 : 540, sg > 0 ? 375 : 546, 525, 560, 0.15, HS); bx(sg > 0 ? 297 : 614, sg > 0 ? 303 : 620, 525, 590, 0.15, HS);
-    bx(sg > 0 ? 375 : 536, sg > 0 ? 385 : 540, 584, 590, 0, WH);
+    bx(sg > 0 ? 375 : 536, sg > 0 ? 385 : 546, 584, 590, 0, WH);
   }
   // --- הבית ההפוך, שגבו אל הרחוב, והשער במפתח המזרחי ---
   const DX = [304, 358, 424, 490, 553, 609], dHc = 1.5;
@@ -70,8 +72,8 @@ export function siheyuan(b) {
   bx(297, 297 + tw, 655, 775, Fs, HD); bx(620 - tw, 620, 655, 775, Fs, HD);
   front('x', 665, DX, ['w', 'w', 'd', 'w', 'o'], Fs, HD);
   for (const x of [358, 424, 490]) col(x, 689, Fs, HD);
-  bx(422, 426, 700, 775 - tw, Fs, HD, 'wood'); bx(422, 426, 665, 700, HD - 0.4, HD, 'wood'); truss('x', 424, 716.5, dHc, HD);
-  bx(551, 555, 665, 775 - tw, Fs, HD); truss('x', 553, 716.5, dHc, HD); // קיר השער
+  bx(424 - PW, 424 + PW, 700, 775 - tw, Fs, HD, 'wood'); bx(424 - PW, 424 + PW, 665, 700, HD - 0.4, HD, 'wood'); truss('x', 424, 716.5, dHc, HD);
+  bx(553 - PW, 553 + PW, 665, 775 - tw, Fs, HD); truss('x', 553, 716.5, dHc, HD); // קיר השער
   for (const [x0, x1, z0] of [[418, 498, 640], [553, 609, 640]]) { bx(x0, x1, z0, 655, 0, Fs / 2, 'rock'); bx(x0, x1, z0 + 7, 655, 0, Fs, 'rock'); } // מדרגות מהחצר
   bx(560, 602, 775, 783, 0, Fs, 'rock'); bx(560, 602, 783, 791, 0, Fs / 2, 'rock'); // מדרגות השער, מהרחוב
   // --- חומות המגרש בין הבתים ---
