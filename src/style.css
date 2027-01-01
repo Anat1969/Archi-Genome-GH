@@ -382,3 +382,17 @@ body:not(.compare) .insBox { display: none; }
 @media (max-width: 900px) { .search input { width: 150px; } .cmpAux { margin-inline-start: 0; } .bar { flex-wrap: wrap; gap: 10px; } }
 body.compare .stage { overflow-y: auto; }
 body.compare .view { min-height: 330px; }
+
+/* מה שהודפס נסוג לאפור בהיר, כדי שהעין תלך אל מה שנשאר */
+.ptab tr.s-printed td, .ptab tr.s-printed small, .ptab tr.s-printed .famTag, .ptab tr.s-printed .en { color: #bdbdb8; }
+.ptab tr.s-printed input, .ptab tr.s-printed select { color: #b0b0ab; background: #f8f8f6; }
+.ptab tr.s-printed .dl, .ptab tr.s-printed .pv { opacity: 0.55; }
+.ptab tr.s-printed td:nth-child(2) b { text-decoration: none; }
+.colBtn { font: inherit; font-size: 12px; font-weight: 700; color: var(--mute); border: 0; background: none; padding: 2px 0; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; box-shadow: none !important; }
+.colBtn i { font-style: normal; opacity: 0.45; }
+.colBtn.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink) !important; }
+.colBtn.on i { opacity: 1; }
+.backBtn { padding: 8px 12px; font-weight: 700; }
+.backBtn[hidden] { display: none; }
+.prints .ptab th .colBtn { background: none; color: var(--mute); padding: 2px 0; }
+.prints .ptab th .colBtn.on { color: var(--ink); }

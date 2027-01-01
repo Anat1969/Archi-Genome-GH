@@ -308,8 +308,15 @@ export function buildPlate(type, dna, ratio = 0, long = BED[1]) {
   person.translate(bb.max.x + strip / 2, 0, bb.max.z - Math.min(1, d / 3));
   const seat = (g) => { g.computeBoundingBox(); const b = g.boundingBox; g.translate(-b.min.x, -b.min.y, -b.min.z); g.computeBoundingBox(); return g; };
   const loose = LOOSE.filter((n) => parts.some((p) => p.part === n)).map((n) => {
-    const g = pick(n);
-    if (n === 'roof' && !parts.some((p) => p.up)) g.rotateZ(Math.PI); // גג עם שקע מודפס הפוך; גג שנושא קירות מודפס כמו שהוא
+    const flip = n === 'roof' && !parts.some((p) => p.up); // גג עם שקע מודפס הפוך; גג שנושא קירות מודפס כמו שהוא
+    // חלק שמורכב מכמה חתיכות נפרדות בגבהים שונים (ארבעה גגות, למשל): כל חתיכה יורדת אל המשטח בנפרד. אחרת היא מודפסת באוויר.
+    const gs = parts.filter((p) => p.part === n).map((p) => { const q = bare(p.g.clone()); q.computeBoundingBox(); return { q, b: q.boundingBox, grp: -1 }; }), e = 0.02;
+    const touch = (u, w) => u.min.x <= w.max.x + e && w.min.x <= u.max.x + e && u.min.y <= w.max.y + e && w.min.y <= u.max.y + e && u.min.z <= w.max.z + e && w.min.z <= u.max.z + e;
+    let ng = 0;
+    for (const s0 of gs) if (s0.grp < 0) { s0.grp = ng; const st = [s0]; while (st.length) { const u = st.pop(); for (const w of gs) if (w.grp < 0 && touch(u.b, w.b)) { w.grp = ng; st.push(w); } } ng++; }
+    for (let i = 0; i < ng; i++) { const m = gs.filter((x) => x.grp === i), y = flip ? Math.max(...m.map((x) => x.b.max.y)) : Math.min(...m.map((x) => x.b.min.y)); for (const x of m) x.q.translate(0, -y, 0); }
+    const g = mergeGeometries(gs.map((x) => x.q));
+    if (flip) g.rotateZ(Math.PI);
     seat(g);
     return { g, s: g.boundingBox.getSize(new THREE.Vector3()) };
   });

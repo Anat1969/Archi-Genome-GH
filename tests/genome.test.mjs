@@ -138,6 +138,20 @@ for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie H
   assert.ok(yOf('mid', Math.min) > 2.5, 'וילה סבואה: הקופסה מתחילה מעל העמודים');
 }
 for (const e of ENTRIES) { const pl = buildPlate(e.type, e.dna, 0, 180); if (pl.hasRoof) { const c = cm3(pl.plates[0].geo); assert.ok(c <= 130, `${e.titleEn}: ${c.toFixed(0)} סמ"ק, מעל תקציב החומר של 130`); } }
+// אין גוף שמודפס באוויר: כל גוף בקובץ ההדפסה נוגע במשטח, או נשען על גוף שנוגע בו. נבדק על הקובץ עצמו, בשני הגדלים ובקנה המידה המשפחתי.
+function floating(geo) {
+  const q = geo.index ? geo.toNonIndexed() : geo, a = q.attributes.position.array, par = new Map();
+  const find = (x) => { let r = x; while (par.get(r) !== r) r = par.get(r); while (par.get(x) !== r) { const n = par.get(x); par.set(x, r); x = n; } return r; };
+  const key = (i) => `${Math.round(a[i] * 50)},${Math.round(a[i + 1] * 50)},${Math.round(a[i + 2] * 50)}`;
+  for (let i = 0; i < a.length; i += 9) { const ks = [key(i), key(i + 3), key(i + 6)]; for (const k of ks) if (!par.has(k)) par.set(k, k); par.set(find(ks[1]), find(ks[0])); par.set(find(ks[2]), find(ks[0])); }
+  const sh = new Map();
+  for (let i = 0; i < a.length; i += 3) { const r = find(key(i)); let b = sh.get(r); if (!b) sh.set(r, (b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9])); for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], a[i + j]); b[j + 3] = Math.max(b[j + 3], a[i + j]); } }
+  const S = [...sh.values()], ok = S.map((b) => b[1] < 0.06), e = 0.06;
+  const touch = (p, r) => p[0] <= r[3] + e && r[0] <= p[3] + e && p[1] <= r[4] + e && r[1] <= p[4] + e && p[2] <= r[5] + e && r[2] <= p[5] + e;
+  for (let ch = true; ch;) { ch = false; for (let i = 0; i < S.length; i++) if (!ok[i]) for (let j = 0; j < S.length; j++) if (ok[j] && touch(S[i], S[j])) { ok[i] = ch = true; break; } }
+  return S.filter((_, i) => !ok[i]);
+}
+for (const e of ENTRIES) for (const r of [0, familyOf(e.type, e.dna).ratio || 0]) buildPlate(e.type, e.dna, r, 250).plates.forEach((p, i) => { const f = floating(p.geo); assert.equal(f.length, 0, `${e.titleEn}, מגש ${i + 1}: ${f.length} גופים מודפסים באוויר, הנמוך בגובה ${f.length ? Math.min(...f.map((b) => b[1])).toFixed(2) : 0} מ"מ`); });
 console.log('  ' + ENTRIES.map((e) => `${e.titleEn} 1:${e.plate.ratio}`).join(', '));
 console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודלים, ארבעה מכוונים פעילים בכל אחת.`);
 
