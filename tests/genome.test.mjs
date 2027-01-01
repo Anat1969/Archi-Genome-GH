@@ -79,6 +79,7 @@ near(dims('gothic')[0], 64.6, 1, 'שארטר רוחב הטרנספט'); near(dim
 // בית המשורר הטרגי לפי התחריט, בכיול של 23.2 פיקסלים למטר: מגרש של כ-20 על 30 מ'.
 near(dims('roman')[0], 19.8, 0.4, 'המשורר הטרגי רוחב'); near(dims('roman')[1], 30.5, 0.5, 'המשורר הטרגי אורך');
 near(dims('renaissance')[0], 47.7, 0.4, 'רוטונדה רוחב'); near(dims('renaissance')[1], 47.7, 0.4, 'רוטונדה אורך'); near(dims('renaissance')[2], 25.0, 0.5, 'רוטונדה גובה');
+near(dims('gothichouse')[0], 24.2, 0.4, 'בית גותי רוחב'); near(dims('gothichouse')[1], 33.8, 0.4, 'בית גותי אורך'); near(dims('gothichouse')[2], 16.2, 0.5, 'בית גותי גובה');
 near(dims('greek')[0], 18.4, 0.3, 'אולינתוס רוחב'); near(dims('greek')[1], 17.6, 0.3, 'אולינתוס עומק');
 // כלל אחד לכולם: כל מודל ממלא את משטח המדפסת, ונכנס אליו.
 const { ENTRIES } = await import('../src/data.js');
@@ -124,7 +125,7 @@ const cm3 = (geo) => { const dv = new DataView(toSTL(geo, 0, 1).buffer), n = dv.
   }
 }
 // בתים שלוחים או מורמים מודפסים בחלקים שטוחים שמתלבשים זה על זה, ולא עם לוחות שתלויים באוויר. מספר החלקים הנפרדים נשמר כאן.
-for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3], ['House of Many Colors', 3], ['House of the Tragic Poet', 3], ['Villa La Rotonda', 3]]) {
+for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3], ['House of Many Colors', 3], ['House of the Tragic Poet', 3], ['Villa La Rotonda', 3], ["Merchant's House, Cordes", 3]]) {
   const e = ENTRIES.find((x) => x.titleEn === name), f = plateFor(e.type, e.dna, 0);
   assert.equal(buildPlate(e.type, e.dna, 0, 180).loose, n, `${name}: מספר החלקים הנפרדים השתנה`);
   assert.equal(buildPlate(e.type, e.dna, 0, 180).plates.length, 1, `${name}: בגודל החסכוני הכול בקובץ אחד`);
