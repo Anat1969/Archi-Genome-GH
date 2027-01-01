@@ -1,3 +1,4 @@
+import { SORTS as PSORTS, groupRows, metaOf } from './meta.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DIALS, LIBRARY, byId, similarity, nearest, ENTRIES, PAIRS, KINDS } from './data.js';
@@ -597,8 +598,8 @@ function printRows() {
 }
 const stale = (x) => x.r.status === 'printed' && x.r.model_hash && x.r.model_hash !== hashOf(x.e);
 function layoutPrints() {
-  const rows = printRows(), done = rows.filter((x) => x.r.status === 'printed').length, next = rows.find((x) => x.r.status === 'next'), old = rows.filter(stale).length;
-  let fam = 0;
+  const psort = localStorage.getItem('ag-psort') || 'fam', base = printRows(), rows = psort === 'fam' ? base : groupRows(base, psort), done = rows.filter((x) => x.r.status === 'printed').length, next = rows.find((x) => x.r.status === 'next'), old = rows.filter(stale).length;
+  let fam = 0, grp = null;
   const cnt = Object.fromEntries(STATUS.map(([k]) => [k, rows.filter((x) => x.r.status === k).length])), nm = Object.fromEntries(STATUS);
   const lights = ['printed', 'next', 'fix', 'queue'];
   $('prints').innerHTML = `<div class="lights"><span class="prog">${lights.map((k) => (cnt[k] ? `<i style="flex:${cnt[k]};background:${LIGHT[k]}" title="${nm[k]}: ${cnt[k]}"></i>` : '')).join('')}</span>
@@ -606,11 +607,14 @@ function layoutPrints() {
       <span class="leg sepL">${ICON.down} הורדת הקובץ</span><span class="leg">${ICON.eye} איך יודפס</span></div>
     <h3><b>הודפסו ${done} מתוך ${rows.length}.</b> <span>${next ? `הבא בתור: <b>${next.e.label}</b>, 1:${next.f.ratio}.` : 'עוד לא נבחר הבא בתור: בחרו "הבא בתור" בעמודת המצב.'}${old ? ` <b>${old} מודלים עודכנו אחרי שהודפסו.</b>` : ''}</span>
       <button type="button" id="csvBtn">${ICON.table} הורדת הטבלה</button></h3>
+    <div class="psort"><span>סידור לפי:</span>${PSORTS.map(([k, n]) => `<button type="button" data-psort="${k}" aria-pressed="${k === psort}">${n}</button>`).join('')}</div>
     <table class="ptab"><thead><tr><th>סדר</th><th>בניין</th><th>קנה מידה וגודל</th><th>מצב</th><th>הודפס בתאריך</th><th>הערה</th><th>הקובץ העדכני</th></tr></thead><tbody>
     ${rows.map((x) => {
       const { e, f, r } = x, head = f.ratio !== fam ? `<tr class="fam" style="--f:${FAM_COLOR[f.ratio]}"><td colspan="7">${ICON.house} <b>${f.name}</b> · קנה מידה אחיד 1:${f.ratio} · ${rows.filter((y) => y.f.ratio === f.ratio && y.r.status === 'printed').length} מתוך ${rows.filter((y) => y.f.ratio === f.ratio).length} הודפסו</td></tr>` : '';
       fam = f.ratio;
-      return `${head}<tr data-uid="${e.uid}" class="s-${r.status}" style="--l:${LIGHT[r.status]};--f:${FAM_COLOR[f.ratio]}">
+      const g = x.g, gHead = g && g.key !== grp ? `<tr class="fam grp"><td colspan="7"><b>${g.title}</b> · ${g.detail} · ${g.n === 1 ? 'מודל אחד' : g.n + ' מודלים'}</td></tr>` : '';
+      if (g) grp = g.key;
+      return `${psort === 'fam' ? head : gHead}<tr data-uid="${e.uid}" class="s-${r.status}" style="--l:${LIGHT[r.status]};--f:${FAM_COLOR[f.ratio]}">
         <td><input type="number" class="ord" value="${r.ord}" min="0" max="99999" aria-label="מקום בתור" /></td>
         <td><b>${e.label}</b> ${en(e.titleEn)}<small>${e.sub} · ${e.place}${e.place ? ', ' : ''}${e.year}</small></td>
         <td><b class="famTag">1:${f.ratio}</b><small>${f.n > 1 ? 'שני מגשים' : 'מגש אחד'} · ${f.size.map((s) => `${s[0]} × ${s[1]} × ${s[2]}`).join(' + ')} מ"מ</small></td>
@@ -645,9 +649,11 @@ $('prints').addEventListener('change', async (ev) => {
   if (t.classList.contains('ord')) return editPrint(uid, { ord: Math.max(0, Math.min(99999, Math.round(+t.value) || 0)) });
 });
 $('prints').addEventListener('click', (ev) => {
+  const ps = ev.target.closest('[data-psort]');
+  if (ps) { localStorage.setItem('ag-psort', ps.dataset.psort); return layoutPrints(); }
   if (ev.target.closest('#csvBtn')) {
     const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"', name = Object.fromEntries(STATUS);
-    const lines = [['סדר', 'בניין', 'שם באנגלית', 'אדריכל או סגנון', 'משפחה', 'קנה מידה', 'מגשים', 'מצב', 'הודפס בתאריך', 'הערה', 'קישור'], ...printRows().map(({ e, f, r }) => [r.ord, e.label, e.titleEn, e.sub, f.name, '1:' + f.ratio, f.n, name[r.status], r.printed_on || '', r.note, `${location.origin}/?g=${e.id}${e.key ? '&p=' + e.key : ''}`])];
+    const lines = [['סדר', 'בניין', 'שם באנגלית', 'אדריכל או סגנון', 'אדריכל', 'שנות האדריכל', 'סגנון', 'תקופה', 'שנה', 'יבשת', 'מדינה', 'תרבות', 'משפחה', 'קנה מידה', 'מגשים', 'מצב', 'הודפס בתאריך', 'הערה', 'קישור'], ...printRows().map(({ e, f, r }) => { const m = metaOf(e); return [r.ord, e.label, e.titleEn, e.sub, m.arch, m.life, m.style, m.period.name, e.year, m.continent, m.country, m.cult, f.name, '1:' + f.ratio, f.n, name[r.status], r.printed_on || '', r.note, `${location.origin}/?g=${e.id}${e.key ? '&p=' + e.key : ''}`]; })];
     return saveText(lines.map((l) => l.map(cell).join(',')).join('\r\n'), `archi-genome-prints-${today()}.csv`, 'text/csv');
   }
   const tr = ev.target.closest('tr[data-uid]');
@@ -694,7 +700,7 @@ async function renderRef(item) {
   const cap = item.projects
     ? `<figcaption><b>${item.title}</b> ${en(item.titleEn)}<br><span class="lbl">אדריכל:</span> ${item.name} ${en(item.en)}<br><span class="lbl">מקום:</span> ${item.place}<br><span class="lbl">שנה:</span> ${item.year}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`
     : `<figcaption><span class="lbl">צורת המודל, מפרויקט אחד:</span><br><b>${item.work}</b> ${en(item.titleEn)}<br>
-    <span class="lbl">המכוונים, מהשפה כולה. ניכרת גם ב:</span><br>${item.also}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`;
+    <span class="lbl">המכוונים, מהשפה כולה. ניכרת גם ב:</span><br>${item.also}${item.why ? `<details class="why"><summary>למה דווקא הוא: <b>${item.rep}</b></summary>${item.why}</details>` : ''}<div class="credit" id="refCredit">${wikiLink}</div></figcaption>`;
   box.innerHTML = `<img id="refImg" alt="${item.work}" />` + cap;
   const ref = await photoOf(item);
   if (state.item !== item) return;
