@@ -676,6 +676,7 @@ async function commonsInfo(file) {
 }
 // תמונה לכל פריט: קובץ מאומת בוויקישיתוף, ואם אין, התמונה החופשית הראשית של הערך בוויקיפדיה.
 async function photoOf(e) {
+  if (e.img) return { src: e.img, page: e.imgPage, artist: e.imgBy || '', license: 'נחלת הכלל' }; // איור מקור שנשמר באפליקציה
   const k = e.file || 'wiki:' + e.wiki;
   if (k in refCache && !e.file) return refCache[k];
   try {
@@ -698,7 +699,7 @@ async function renderRef(item) {
   const ref = await photoOf(item);
   if (state.item !== item) return;
   if (!ref) return $('refImg').replaceWith(Object.assign(document.createElement('div'), { className: 'noimg', textContent: 'לא נמצאה תמונה חופשית של הבניין.' }));
-  const credit = `צילום: ${ref.artist || 'לא צוין'}, ${ref.license}, <a href="${ref.page}" target="_blank" rel="noopener">המקור</a>`;
+  const credit = `${item.img ? "איור" : "צילום"}: ${ref.artist || 'לא צוין'}, ${ref.license}, <a href="${ref.page}" target="_blank" rel="noopener">המקור</a>`;
   $('refImg').src = ref.src;
   $('refCredit').innerHTML = credit;
   $('refImg').onclick = () => {
