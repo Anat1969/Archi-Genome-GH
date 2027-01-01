@@ -125,7 +125,7 @@ const cm3 = (geo) => { const dv = new DataView(toSTL(geo, 0, 1).buffer), n = dv.
   }
 }
 // בתים שלוחים או מורמים מודפסים בחלקים שטוחים שמתלבשים זה על זה, ולא עם לוחות שתלויים באוויר. מספר החלקים הנפרדים נשמר כאן.
-for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3], ['House of Many Colors', 3], ['House of the Tragic Poet', 3], ['Villa La Rotonda', 3], ["Merchant's House, Cordes", 3], ['Red House', 3], ['Dwelling House, Tokyo', 3], ['Courtyard House, Beijing', 1], ['House of Gamal al-Din al-Dhahabi', 2]]) {
+for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3], ['House of Many Colors', 3], ['House of the Tragic Poet', 3], ['Villa La Rotonda', 3], ["Merchant's House, Cordes", 3], ['Red House', 3], ['Dwelling House, Tokyo', 3], ['Courtyard House, Beijing', 1], ['House of Gamal al-Din al-Dhahabi', 2], ['Dar Demana, Fes', 2]]) {
   const e = ENTRIES.find((x) => x.titleEn === name), f = plateFor(e.type, e.dna, 0);
   assert.equal(buildPlate(e.type, e.dna, 0, 180).loose, n, `${name}: מספר החלקים הנפרדים השתנה`);
   assert.equal(buildPlate(e.type, e.dna, 0, 180).plates.length, 1, `${name}: בגודל החסכוני הכול בקובץ אחד`);
@@ -153,11 +153,11 @@ function floating(geo) {
 }
 for (const e of ENTRIES) for (const r of [0, familyOf(e.type, e.dna).ratio || 0]) buildPlate(e.type, e.dna, r, 250).plates.forEach((p, i) => { const f = floating(p.geo); assert.equal(f.length, 0, `${e.titleEn}, מגש ${i + 1}: ${f.length} גופים מודפסים באוויר, הנמוך בגובה ${f.length ? Math.min(...f.map((b) => b[1])).toFixed(2) : 0} מ"מ`); });
 // עובי בטוח להדפסה, בקנה המידה המשפחתי: עמוד עומד לא דק מ-1.9 מ"מ, וקיר עומד לא דק מ-1.15 מ"מ. חל על המודלים שעברו עיבוי; כל מודל חדש נכנס לרשימה.
-const SAFE = ['Courtyard House, Beijing'];
+const SAFE = ['Courtyard House, Beijing', 'Dar Demana, Fes'];
 for (const name of SAFE) {
   const e = ENTRIES.find((x) => x.titleEn === name), k = 1000 / familyOf(e.type, e.dna).ratio;
   for (const p of buildParts(e.type, e.dna)) {
-    if (!p.g) continue;
+    if (!p.g || p.c === 'rock') continue; // מדרגות אבן צמודות זו לזו, ולכן אינן קיר עומד
     p.g.computeBoundingBox(); const b = p.g.boundingBox, a = Math.min(b.max.x - b.min.x, b.max.z - b.min.z) * k, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k, h = (b.max.y - b.min.y) * k;
     assert.ok(!(w < 1.9 && h > 2.5 * a), `${name}: עמוד דק מדי להדפסה, ${a.toFixed(1)} על ${w.toFixed(1)} מ"מ בגובה ${h.toFixed(0)}`);
     assert.ok(!(a < 1.15 && h > 3 * a && w > 2), `${name}: קיר דק מדי להדפסה, ${a.toFixed(2)} מ"מ בגובה ${h.toFixed(0)}`);
