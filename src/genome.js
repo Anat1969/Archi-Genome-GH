@@ -29,8 +29,9 @@ import { redhouse } from './redhouse.js';
 import { tokyohouse } from './tokyohouse.js';
 import { siheyuan } from './siheyuan.js';
 import { cairohouse } from './cairohouse.js';
+import { feshouse } from './feshouse.js';
 // מודלים מדויקים, במטרים, בלי מקדם קנה מידה.
-const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao, twist: heydar, nave: chartres, olynthus, tragicpoet, rotonda, cordes, redhouse, tokyohouse, siheyuan, cairohouse };
+const REAL = { ando: ANDO.light, azuma: ANDO.azuma, water: ANDO.water, savoye, lelac, cabanon, fallingwater, robie, guggenheim, farnsworth, pavilion: barcelona, planes: gilardi, strata: vals, stack: newmuseum, kahn: dhaka, brut: boston, shards: bilbao, twist: heydar, nave: chartres, olynthus, tragicpoet, rotonda, cordes, redhouse, tokyohouse, siheyuan, cairohouse, feshouse };
 const ENV = new Set(['water', 'ground', 'green', 'rock', 'trunk']); // סביבה: נכנסת למודל, לא למידות הבניין
 
 const rand = (seed) => () => {
