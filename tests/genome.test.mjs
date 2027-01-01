@@ -59,6 +59,8 @@ near(dims('hadid')[0], 168, 1, 'אלייב רוחב'); near(dims('hadid')[1], 16
 // שארטר לפי התוכנית של ויולה-לה-דוק: טרנספט של 64.6 מ', והמגדל הצפוני בגובה 113.
 near(dims('gothic')[0], 64.6, 1, 'שארטר רוחב הטרנספט'); near(dims('gothic')[2], 113, 1, 'שארטר המגדל הצפוני'); near(dims('gehry')[2], 55, 1, 'בילבאו גובה');
 { const c = (t) => buildGeometry(t, [55, 50, 50, 50], '#aaa').dims; /* לה לאק לפי התוכנית: בית של 16.5, ועוד סככה של 2.5 ומבואה בקצה. העומק 4.4, ועוד המדרגות אל הגג. */ near(c('lelac')[0], 20.4, 0.5, 'לה לאק אורך'); near(c('lelac')[1], 5.95, 0.4, 'לה לאק רוחב'); /* הקבנון: חדר של 3.66, קירות של 0.12, וגגון משני הצדדים. */ near(c('cabanon')[0], 4.6, 0.4, 'הקבנון'); /* סבואה לפי רשת העמודים: 19.4 על 21.5. */ near(c('savoye')[0], 19.4, 0.3, 'סבואה רוחב'); near(c('savoye')[1], 21.5, 0.3, 'סבואה עומק'); } near(dims('zumthor')[0], 58, 4, 'ואלס אורך');
+// בית הצבעים הרבים באולינתוס לפי תוכנית החפירה: כ-17 על 17 מ', ועם הכרכובים ואגף המטבח שבולט מערבה 18.4 על 17.6.
+near(dims('greek')[0], 18.4, 0.3, 'אולינתוס רוחב'); near(dims('greek')[1], 17.6, 0.3, 'אולינתוס עומק');
 // כלל אחד לכולם: כל מודל ממלא את משטח המדפסת, ונכנס אליו.
 const { ENTRIES } = await import('../src/data.js');
 const { prepare } = await import('../src/scale.js');
@@ -103,7 +105,7 @@ const cm3 = (geo) => { const dv = new DataView(toSTL(geo, 0, 1).buffer), n = dv.
   }
 }
 // בתים שלוחים או מורמים מודפסים בחלקים שטוחים שמתלבשים זה על זה, ולא עם לוחות שתלויים באוויר. מספר החלקים הנפרדים נשמר כאן.
-for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3]]) {
+for (const [name, n] of [['Villa Savoye', 2], ['Farnsworth House', 2], ['Robie House', 3], ['Fallingwater', 3], ['House of Many Colors', 3]]) {
   const e = ENTRIES.find((x) => x.titleEn === name), f = plateFor(e.type, e.dna, 0);
   assert.equal(buildPlate(e.type, e.dna, 0, 180).loose, n, `${name}: מספר החלקים הנפרדים השתנה`);
   assert.equal(buildPlate(e.type, e.dna, 0, 180).plates.length, 1, `${name}: בגודל החסכוני הכול בקובץ אחד`);
