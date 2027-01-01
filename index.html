@@ -17,6 +17,7 @@
       <button type="button" data-mode="model" class="on">מודל</button>
       <button type="button" data-mode="gallery">גלריה</button>
       <button type="button" data-mode="compare">השוואה</button>
+      <button type="button" data-mode="prints">הדפסות</button>
     </div>
     <button class="btn ghost" id="howBtn" type="button">איך זה עובד</button>
   </header>
@@ -45,7 +46,7 @@
       <div class="tools" id="cmpBar">
         <select id="cmpA" aria-label="בניין ראשון"></select><span>מול</span><select id="cmpB" aria-label="בניין שני"></select>
         <label class="chk"><input type="checkbox" id="sameScale" /> אותו קנה מידה</label>
-        <span class="sep">השוואות מוצעות</span><span id="cmpPairs" class="pairs"></span>
+        <span class="brk"></span><span>תיק</span><span id="cmpKinds" class="pairs"></span><span class="sep" id="kindDef"></span><span class="brk"></span><span id="cmpPairs" class="pairs"></span><button type="button" id="atlasBtn" class="on">תיק ההשוואות: קריאה והורדה</button>
       </div>
       <div class="tools" id="viewBar">
         <span>מבט</span>
@@ -56,6 +57,7 @@
       </div>
       <div class="projs" id="projs"></div>
       <div class="gal" id="gallery" hidden></div>
+      <div class="prints" id="prints" hidden></div>
       <div class="view" id="view"><img class="cmpPhoto a" id="cmpImgA" hidden /><img class="cmpPhoto b" id="cmpImgB" hidden /><canvas id="canvas"></canvas><div id="labels"></div><p class="scaleKey" id="scaleKey"></p></div>
       <figure class="ref" id="ref"></figure>
       <div class="cmpBox" id="cmpBox"></div>
@@ -97,10 +99,19 @@
       <li><b>קנה מידה</b>: כל מודל בנוי במטרים, במידות פרויקט העוגן. הדמות הכהה היא אדם בגובה 1.75 מ', והפס הכהה הוא מידה עגולה.</li>
       <li><b>גלריה</b>: כל המודלים, ולצד כל אחד התמונה של הבניין. כלל אחד להדפסה: כל מודל ממלא את משטח המדפסת. <b>השוואה</b>: שני בניינים זה לצד זה, ומה משותף ומה מפריד.</li>
       <li><b>מדפיסים</b>: קובץ STL של המקור, או של הגרסה שלך.</li>
+      <li><b>הדפסות</b>: טבלת מעקב. מה הודפס, מי הבא בתור, וקישור לקובץ העדכני של כל מודל.</li>
     </ol>
     <div id="howDials"></div>
     <p class="hint">עובדה: שם, בניין, מקום ושנה. פרשנות: ערכי הגנום, המשפט המסכם והמודל עצמו. המודל הוא הפשטה של טיפולוגיה, לא העתק של בניין.</p>
     <form method="dialog"><button class="btn primary">הבנתי</button></form>
+  </dialog>
+
+  <dialog id="atlas">
+    <h2>תיק ההשוואות</h2>
+    <p><mark id="atlasLead"></mark></p>
+    <div id="atlasList"></div>
+    <p class="hint">עובדה: שמות, מקומות, שנים ומידות. פרשנות: ערכי המכוונים והסיפור של כל השוואה.</p>
+    <form method="dialog"><button class="btn" type="button" id="atlasDoc">הורדה: מסמך לעריכה</button> <button class="btn" type="button" id="atlasPage">הורדה: דף לקריאה ולהדפסה</button> <button class="btn primary">סגירה</button></form>
   </dialog>
 
   <dialog id="big"><img id="bigImg" alt="" /><p id="bigCap"></p><form method="dialog"><button class="btn primary">סגירה</button></form></dialog>

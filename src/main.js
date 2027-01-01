@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DIALS, LIBRARY, byId, similarity, nearest, ENTRIES, PAIRS } from './data.js';
+import { DIALS, LIBRARY, byId, similarity, nearest, ENTRIES, PAIRS, KINDS } from './data.js';
+import { STATUS, rank, rowOf, loadPrints, savePrint, hashOf, isCloud } from './prints.js';
+import { pairsOf, headline, atlasHtml } from './atlas.js';
 import { prepare } from './scale.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildGeometry, toSTL, plateFor, familyOf } from './genome.js';
@@ -12,8 +14,8 @@ const fmt = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 
 // ---------- מצב ----------
 const q = new URLSearchParams(location.search);
-const state = { item: byId(q.get('g')), dna: null, mm: +q.get('mm') || 100, mode: ['gallery', 'compare'].includes(q.get('v')) ? q.get('v') : q.get('v') === 'table' ? 'gallery' : 'model',
-  sort: 'size', cmp: [q.get('a') || 'ando:light', q.get('b') || 'kahn'], sameScale: false, long: 180, lift: false, uid: '' };
+const state = { item: byId(q.get('g')), dna: null, mm: +q.get('mm') || 100, mode: ['gallery', 'compare', 'prints'].includes(q.get('v')) ? q.get('v') : q.get('v') === 'table' ? 'gallery' : 'model',
+  sort: 'size', cmp: [q.get('a') || 'ando:light', q.get('b') || 'kahn'], sameScale: false, kind: 'evo', long: 180, lift: false, uid: '' };
 const fromUrl = (q.get('d') || '').split('.').map(Number);
 state.dna = fromUrl.length === 4 && fromUrl.every((n) => n >= 0 && n <= 100) ? fromUrl : [...state.item.dna];
 
@@ -263,7 +265,7 @@ function layoutCompare() {
       <li><b>משותף:</b> ${shared.length ? shared.join(', ') : 'אין מכוון זהה. שתי שפות שונות'}.</li>
       <li><b>מה מפריד:</b> ${top.d.name}. ${A.label} ${pole(top.i, A.dna[top.i])} (${A.dna[top.i]}), ${B.label} ${pole(top.i, B.dna[top.i])} (${B.dna[top.i]}).</li>
       <li><b>גודל:</b> ${ratio < 1.3 ? 'שני הבניינים בגודל דומה' : `הגדול ארוך פי ${fmt(ratio)} מהקטן`}. בהדפסה שניהם באותו גודל: ${A.label} ב-1:${A.plate.ratio}, ${B.label} ב-1:${B.plate.ratio}.</li>
-      ${pair ? `<li class="story"><b>הסיפור (פרשנות):</b> ${pair.story}</li>` : ''}
+      ${pair ? `<li class="story"><b style="color:${KINDS.find((k) => k.key === pair.kind).color}">${KINDS.find((k) => k.key === pair.kind).name}.</b> <b>השאלה: ${pair.q}.</b> ${pair.story} <i>(פרשנות)</i></li>` : ''}
     </ul>`;
   $('status').innerHTML = `הדמיון בין שני הגנומים: <b>${similarity(A.dna, B.dna)}%</b>. המספרים הם פרשנות של הבניין, לא מדידה.`;
   $('scaleKey').textContent = same ? 'שני הבניינים באותו קנה מידה.' : 'כל בניין מוגדל למלוא המסגרת. הגודל האמיתי כתוב מתחת לשם.';
@@ -291,7 +293,9 @@ function setMode(mode) {
   controls.enabled = m;
   $('labels').style.display = m ? 'none' : '';
   $('gallery').hidden = mode !== 'gallery';
+  $('prints').hidden = mode !== 'prints';
   if (mode === 'gallery') layoutGallery();
+  else if (mode === 'prints') layoutPrints();
   else if (mode === 'compare') layoutCompare();
   else { view.style.height = ''; setSun(state.dna[2] / 100); update(); }
   resize();
@@ -313,7 +317,7 @@ function resize() {
 }
 new ResizeObserver(resize).observe(view);
 renderer.setAnimationLoop(() => {
-  if (state.mode === 'gallery') return;
+  if (state.mode === 'gallery' || state.mode === 'prints') return;
   if (state.mode !== 'model') {
     renderer.render(scene, ortho);
     placeLabels();
@@ -527,15 +531,44 @@ const opts = ENTRIES.map((e) => `<option value="${e.uid}">${e.label} · ${e.sub}
   $(id).value = state.cmp[i];
   $(id).onchange = (e) => { state.cmp[i] = e.target.value; layoutCompare(); syncUrl(); };
 });
-$('cmpPairs').innerHTML = PAIRS.map((p, i) => `<button type="button" data-i="${i}">${byUid(p.a).label} מול ${byUid(p.b).label}</button>`).join('');
-$('cmpPairs').addEventListener('click', (e) => {
-  const p = PAIRS[e.target.dataset.i];
-  if (!p) return;
+// ההשוואות מתויקות לפי סוג התובנה: אבולוציה, סתירה, הקשר, וריאציה.
+function renderPairs() {
+  const k = KINDS.find((x) => x.key === state.kind);
+  $('cmpKinds').innerHTML = KINDS.map((x) => `<button type="button" data-kind="${x.key}" class="${x.key === state.kind ? 'on' : ''}" style="box-shadow:inset 0 -4px 0 ${x.color}">${x.name} · ${pairsOf(x.key).length}</button>`).join('');
+  $('kindDef').textContent = k.def;
+  $('cmpPairs').innerHTML = pairsOf(state.kind).map((p) => `<button type="button" data-i="${p.i}" class="${p.a === state.cmp[0] && p.b === state.cmp[1] ? 'on' : ''}" title="${p.q}">${p.A.label} מול ${p.B.label}</button>`).join('');
+}
+{ const cur = PAIRS.find((p) => (p.a === state.cmp[0] && p.b === state.cmp[1]) || (p.a === state.cmp[1] && p.b === state.cmp[0])); if (cur) state.kind = cur.kind; }
+renderPairs();
+$('cmpKinds').addEventListener('click', (e) => { if (e.target.dataset.kind) { state.kind = e.target.dataset.kind; renderPairs(); } });
+function openPair(p) {
   state.cmp = [p.a, p.b];
+  state.kind = p.kind;
   $('cmpA').value = p.a;
   $('cmpB').value = p.b;
-  layoutCompare();
-  syncUrl();
+  renderPairs();
+  if (state.mode !== 'compare') setMode('compare'); else { layoutCompare(); syncUrl(); }
+}
+// תיק ההשוואות: כל ההשוואות לפי סוג, עם הורדה כמסמך
+$('atlasBtn').onclick = () => {
+  $('atlasLead').textContent = headline();
+  $('atlasList').innerHTML = KINDS.map((k) => `<h3 style="border-right:8px solid ${k.color}">${k.name} <small>${k.def}</small></h3>` + pairsOf(k.key).map((p) => `<button type="button" class="atl" data-i="${p.i}"><b>${p.A.label} מול ${p.B.label}</b><small>${p.q} · ${similarity(p.A.dna, p.B.dna)}% דמיון</small></button>`).join('')).join('');
+  $('atlas').showModal();
+};
+$('atlasList').addEventListener('click', (e) => { const b = e.target.closest('.atl'); if (b) { $('atlas').close(); openPair(PAIRS[b.dataset.i]); } });
+function saveText(text, name, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const today = () => new Date().toISOString().slice(0, 10);
+$('atlasDoc').onclick = () => saveText(atlasHtml(today()), `archi-genome-comparisons-${today()}.doc`, 'application/msword');
+$('atlasPage').onclick = () => saveText(atlasHtml(today()), `archi-genome-comparisons-${today()}.html`, 'text/html');
+$('cmpPairs').addEventListener('click', (e) => {
+  const p = PAIRS[e.target.dataset.i];
+  if (p) openPair(p);
 });
 $('sameScale').onchange = (e) => { state.sameScale = e.target.checked; layoutCompare(); };
 function syncUrl() {
@@ -544,6 +577,84 @@ function syncUrl() {
   if (state.mode === 'compare') { p.set('a', state.cmp[0]); p.set('b', state.cmp[1]); }
   history.replaceState(null, '', '?' + p);
 }
+
+// ---------- הדפסות: מה הודפס, מי הבא בתור, והקובץ העדכני של כל מודל ----------
+const famMemo = new Map();
+function famOf(e) { // קנה המידה המשפחתי, מספר המגשים והגודל, מחושבים מהמודל העדכני
+  if (!famMemo.has(e.uid)) {
+    const pl = plateFor(e.type, e.dna, 0, e.dna), f = familyOf(e.type, e.dna);
+    famMemo.set(e.uid, { ratio: pl.ratio, name: f.name, n: pl.plates.length, size: pl.plates.map((x) => x.size) });
+    pl.plates.forEach((x) => x.geo.dispose());
+  }
+  return famMemo.get(e.uid);
+}
+const baseOrd = new Map();
+function printRows() {
+  const all = ENTRIES.map((e) => ({ e, f: famOf(e) })).sort((x, y) => x.f.ratio - y.f.ratio || Math.max(...x.e.dims) - Math.max(...y.e.dims));
+  all.forEach((x, i) => baseOrd.set(x.e.uid, (i + 1) * 10));
+  return all.map((x) => ({ ...x, r: rowOf(x.e.uid, baseOrd.get(x.e.uid)) })).sort((x, y) => x.f.ratio - y.f.ratio || rank(x.r.status) - rank(y.r.status) || x.r.ord - y.r.ord);
+}
+const stale = (x) => x.r.status === 'printed' && x.r.model_hash && x.r.model_hash !== hashOf(x.e);
+function layoutPrints() {
+  const rows = printRows(), done = rows.filter((x) => x.r.status === 'printed').length, next = rows.find((x) => x.r.status === 'next'), old = rows.filter(stale).length;
+  let fam = 0;
+  $('prints').innerHTML = `<h3><b>הודפסו ${done} מתוך ${rows.length}.</b> <span>${next ? `הבא בתור: <b>${next.e.label}</b>, 1:${next.f.ratio}.` : 'עוד לא נבחר הבא בתור: בחרו "הבא בתור" בעמודת המצב.'}${old ? ` <b>${old} מודלים עודכנו אחרי שהודפסו.</b>` : ''}</span>
+      <button type="button" id="csvBtn">הורדת הטבלה</button></h3>
+    <table class="ptab"><thead><tr><th>סדר</th><th>בניין</th><th>קנה מידה וגודל</th><th>מצב</th><th>הודפס בתאריך</th><th>הערה</th><th>הקובץ העדכני</th></tr></thead><tbody>
+    ${rows.map((x) => {
+      const { e, f, r } = x, head = f.ratio !== fam ? `<tr class="fam"><td colspan="7"><b>${f.name}</b> · קנה מידה אחיד 1:${f.ratio}</td></tr>` : '';
+      fam = f.ratio;
+      return `${head}<tr data-uid="${e.uid}" class="s-${r.status}">
+        <td><input type="number" class="ord" value="${r.ord}" min="0" max="99999" aria-label="מקום בתור" /></td>
+        <td><b>${e.label}</b> ${en(e.titleEn)}<small>${e.sub} · ${e.place}${e.place ? ', ' : ''}${e.year}</small></td>
+        <td>1:${f.ratio}<small>${f.n > 1 ? 'שני מגשים' : 'מגש אחד'} · ${f.size.map((s) => `${s[0]} × ${s[1]} × ${s[2]}`).join(' + ')} מ"מ</small></td>
+        <td><select class="st" aria-label="מצב">${STATUS.map(([k, n]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${n}</option>`).join('')}</select>${stale(x) ? '<small class="warn">המודל עודכן אחרי ההדפסה</small>' : ''}</td>
+        <td><input type="date" class="dt" value="${r.printed_on || ''}" aria-label="תאריך הדפסה" /></td>
+        <td><input type="text" class="nt" value="${esc(r.note)}" maxlength="300" placeholder="צבע, חומר, מה לתקן" aria-label="הערה" /></td>
+        <td><button type="button" class="dl">הורדה${f.n > 1 ? ', שני קבצים' : ''}</button> <button type="button" class="pv">איך יודפס</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+  printStatus();
+  $('scaleKey').textContent = '';
+}
+function printStatus() {
+  const c = isCloud();
+  $('status').innerHTML = `<b>הקובץ נבנה ברגע ההורדה מהמודל העדכני</b>, ולכן הקישור תמיד מעודכן. ${c ? 'כל שינוי בטבלה <b>נשמר בענן</b> מיד.' : c === false ? 'השינויים <b>נשמרים בדפדפן הזה בלבד</b>; השמירה בענן עוד לא פעילה.' : 'בודק שמירה בענן.'}`;
+}
+async function editPrint(uid, patch) {
+  await savePrint(uid, patch, baseOrd.get(uid));
+  if (state.mode === 'prints') layoutPrints();
+}
+$('prints').addEventListener('change', async (ev) => {
+  const tr = ev.target.closest('tr[data-uid]');
+  if (!tr) return;
+  const uid = tr.dataset.uid, e = byUid(uid), t = ev.target, r = rowOf(uid, baseOrd.get(uid));
+  if (t.classList.contains('st')) {
+    const patch = { status: t.value };
+    if (t.value === 'printed') Object.assign(patch, { printed_on: r.printed_on || today(), model_hash: hashOf(e) });
+    if (t.value === 'next') for (const o of ENTRIES) if (o.uid !== uid && rowOf(o.uid).status === 'next') await savePrint(o.uid, { status: 'queue' }, baseOrd.get(o.uid)); // רק אחד הוא הבא בתור
+    return editPrint(uid, patch);
+  }
+  if (t.classList.contains('dt')) return editPrint(uid, { printed_on: t.value || null });
+  if (t.classList.contains('nt')) return editPrint(uid, { note: t.value.slice(0, 300) });
+  if (t.classList.contains('ord')) return editPrint(uid, { ord: Math.max(0, Math.min(99999, Math.round(+t.value) || 0)) });
+});
+$('prints').addEventListener('click', (ev) => {
+  if (ev.target.id === 'csvBtn') {
+    const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"', name = Object.fromEntries(STATUS);
+    const lines = [['סדר', 'בניין', 'שם באנגלית', 'אדריכל או סגנון', 'משפחה', 'קנה מידה', 'מגשים', 'מצב', 'הודפס בתאריך', 'הערה', 'קישור'], ...printRows().map(({ e, f, r }) => [r.ord, e.label, e.titleEn, e.sub, f.name, '1:' + f.ratio, f.n, name[r.status], r.printed_on || '', r.note, `${location.origin}/?g=${e.id}${e.key ? '&p=' + e.key : ''}`])];
+    return saveText(lines.map((l) => l.map(cell).join(',')).join('\r\n'), `archi-genome-prints-${today()}.csv`, 'text/csv');
+  }
+  const tr = ev.target.closest('tr[data-uid]');
+  if (!tr || !ev.target.closest('button')) return;
+  const it = byUid(tr.dataset.uid);
+  if (ev.target.classList.contains('dl')) return saveStl(it, it.dna, '', 0);
+  state.printView = true; // תצוגת ההדפסה בקנה המידה המשפחתי, כמו הקובץ שיורד
+  state.long = 0;
+  [...$('sizes').children].forEach((x) => x.classList.toggle('on', x.dataset.long === '0'));
+  setMode('model');
+  select(withProject(byId(it.id), it.key));
+});
+loadPrints().then(() => (state.mode === 'prints' ? layoutPrints() : null));
 
 // ---------- פרויקט העוגן: התמונה שהמודל נשען עליה ----------
 const refCache = {};
