@@ -15,12 +15,13 @@ export function fallingwater(b) {
   const prism = (pts, h1, h2, c, holes) => b.prism(pts.map(([x, z]) => [P(x), Q(z)]), H(h1), (h2 - h1) * FT, c, holes && holes.map((q) => q.map(([x, z]) => [P(x), Q(z)])));
   const rect = (x1, x2, z1, z2) => [[x1, z1], [x2, z1], [x2, z2], [x1, z2]];
   // קיר זכוכית: סף, משקוף ועמודוני פלדה. פתח גדול יותר מרווח את העמודונים.
+  // עובי בטוח להדפסה ב-1:210: המסגרת בעובי 1.25 מ"מ, והעמודון באורך 2 מ"מ. במקור הפלדה דקה בהרבה, והיא עובתה בכוונה.
   const glass = (x1, z1, x2, z2, h1, h2) => {
-    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / (2.6 + 4 * a))), t = 0.45, ax = x1 === x2;
+    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / (4.4 + 4 * a))), t = 0.86, ml = 1.4, ax = x1 === x2;
     const seg = (u1, u2, ha, hb) => (ax ? box(x1 - t / 2, x1 + t / 2, u1, u2, ha, hb, 'metal') : box(u1, u2, z1 - t / 2, z1 + t / 2, ha, hb, 'metal'));
     const s = ax ? Math.min(z1, z2) : Math.min(x1, x2);
     seg(s, s + len, h1, h1 + 0.5); seg(s, s + len, h2 - 0.5, h2);
-    for (let i = 0; i <= n; i++) { const u = s + (i * (len - t)) / n; seg(u, u + t, h1, h2); }
+    for (let i = 0; i <= n; i++) { const u = s + (i * (len - ml)) / n; seg(u, u + ml, h1, h2); }
   };
   const par = (x1, x2, z1, z2, h) => box(x1, x2, z1, z2, h - 2, h + 2.8, 'white'); // המעקה המלא, עם פני הלוח
 
@@ -123,8 +124,8 @@ export function fallingwater(b) {
   stone(27, 28.5, 24, 41, h2, c2); stone(28.5, 42, 24, 25.5, h2, c2); stone(28.5, 37.5, 39.5, 41, h2, c2); // חדר ההלבשה
   stone(42, 78, 29.5, 31, h2, c2); stone(76.5, 78, 31, 55, h2, c2); // הקיר הצפוני והמזרחי
   stone(84, 107, 44, 45.5, h2, c2); // קיר מרפסת האורחים
-  for (const x of [57.5, 65]) box(x, x + 0.7, 40, 55, h2, c2, 'white');
-  box(43, 76.5, 38, 38.7, h2, c2, 'white'); box(53, 53.7, 24, 29.5, h2, c2, 'white');
+  for (const x of [57.5, 65]) box(x, x + 0.86, 40, 55, h2, c2, 'white');
+  box(43, 76.5, 38, 38.86, h2, c2, 'white'); box(53, 53.86, 24, 29.5, h2, c2, 'white');
   glass(43, 55.5, 76.5, 55.5, h2, c2); glass(40.3, 52.6, 40.3, 55.5, h2, c2);
   box(49, 56, 45, 51.5, h2, h2 + 1.6, 'wood'); box(69, 75.5, 46, 52.5, h2, h2 + 1.6, 'wood'); // המיטות
   box(59.5, 66.5, 4, 23, h1, h2, 'white'); for (const x of [59.5, 65.6]) box(x, x + 0.9, 4, 23, h2, h2 + 2.8, 'white'); // הגשר אל בית האורחים

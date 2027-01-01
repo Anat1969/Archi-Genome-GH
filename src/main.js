@@ -517,14 +517,23 @@ $('printBtn').onclick = () => {
   update();
 };
 function saveStl(e, dna, tag, long) {
-  const pl = plateFor(e.type, dna, long, e.dna);
-  pl.plates.forEach((x, i) => setTimeout(() => { // בשני מגשים יורדים שני קבצים, זה אחר זה
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'model/stl' }));
-    a.download = `${(e.titleEn || e.id).replace(/[^A-Za-z0-9]+/g, '-')}${tag}_1to${pl.ratio}${pl.plates.length > 1 ? `_plate${i + 1}of${pl.plates.length}` : ''}.stl`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }, i * 600));
+  const pl = plateFor(e.type, dna, long, e.dna), links = [];
+  pl.plates.forEach((x, i) => {
+    const name = `${(e.titleEn || e.id).replace(/[^A-Za-z0-9]+/g, '-')}${tag}_1to${pl.ratio}${pl.plates.length > 1 ? `_plate${i + 1}of${pl.plates.length}` : ''}.stl`;
+    const url = URL.createObjectURL(new Blob([toSTL(x.geo, 0, 1).buffer], { type: 'application/octet-stream' }));
+    links.push([name, url]);
+    // הקובץ הראשון יורד מיד, בתוך הלחיצה עצמה: דפדפן חוסם הורדה שמגיעה באיחור, אחרי כמה הורדות רצופות. השני יורד מיד אחריו.
+    const go = () => { const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); };
+    i ? setTimeout(go, i * 700) : go();
+    setTimeout(() => URL.revokeObjectURL(url), 300000);
+  });
+  // גיבוי: קישור ישיר לכל קובץ, למקרה שהדפדפן חסם את ההורדה האוטומטית
+  let box = document.getElementById('dlBox');
+  if (!box) { box = document.createElement('div'); box.id = 'dlBox'; document.body.appendChild(box); }
+  box.innerHTML = `<b>${e.label || e.titleEn}: ההורדה התחילה.</b> לא ירד? ${links.map(([n, u], i) => `<a href="${u}" download="${n}">${links.length > 1 ? `מגש ${i + 1}` : 'לחצו כאן להורדה'}</a>`).join(' · ')}<button type="button" aria-label="סגירה">✕</button>`;
+  box.hidden = false;
+  box.querySelector('button').onclick = () => (box.hidden = true);
+  clearTimeout(saveStl.t); saveStl.t = setTimeout(() => (box.hidden = true), 60000);
 }
 function download(dna, tag) {
   return saveStl(state.item, dna, tag === 'mine' ? '_mine' : '', state.long);

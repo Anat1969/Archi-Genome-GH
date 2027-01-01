@@ -396,3 +396,8 @@ body.compare .view { min-height: 330px; }
 .backBtn[hidden] { display: none; }
 .prints .ptab th .colBtn { background: none; color: var(--mute); padding: 2px 0; }
 .prints .ptab th .colBtn.on { color: var(--ink); }
+
+#dlBox { position: fixed; inset-inline: 0; bottom: 18px; margin: auto; width: fit-content; max-width: 92vw; z-index: 60; background: #1f1f1f; color: #fff; padding: 10px 14px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.28); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#dlBox[hidden] { display: none; }
+#dlBox a { color: #ffe066; font-weight: 700; }
+#dlBox button { border: 0; background: none; color: #fff; cursor: pointer; font-size: 14px; }
