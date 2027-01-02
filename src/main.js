@@ -7,7 +7,9 @@ import { pairsOf, headline, atlasHtml } from './atlas.js';
 import { ICON, FAM_COLOR, LIGHT } from './icons.js';
 import { prepare } from './scale.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildGeometry, toSTL, plateFor, familyOf } from './genome.js';
+import { buildGeometry, toSTL, plateFor, familyOf, buildParts } from './genome.js';
+import { aperture } from './measure.js';
+import { noteOf, saveNote, loadNotes, myPairs, notesCloud } from './notes.js';
 
 const $ = (id) => document.getElementById(id);
 const AI_URL = 'https://burcojjjuursfphflahp.supabase.co/functions/v1/analyze-genome';
@@ -140,8 +142,16 @@ const CELL = 12, ROW = 27;
 const plateMat = new THREE.MeshStandardMaterial({ color: '#f1f0ec', roughness: 1 });
 const byUid = (uid) => ENTRIES.find((e) => e.uid === uid) || ENTRIES[0];
 const hasUid = (uid) => ENTRIES.find((e) => e.uid === uid); // בלי ברירת מחדל: בחירה ריקה נשארת ריקה
-const SORTS = [['size', 'גודל'], [0, 'נפח'], [1, 'פתח'], [2, 'אור'], [3, 'חומריות']];
-const sortVal = (e, k) => (k === 'size' ? Math.max(...e.dims) : e.dna[k]);
+const SORTS = [['size', 'גודל'], [0, 'נפח'], [1, 'פתח'], ['ap', 'פתח, נמדד'], [2, 'אור'], [3, 'חומריות']];
+// הפתח הנמדד: החלק של הזכוכית והפתחים בחזיתות המודל המקורי, באחוזים. מחושב פעם אחת לכל בניין.
+const apMemo = new Map();
+const apOf = (e) => { if (!apMemo.has(e.uid)) apMemo.set(e.uid, aperture(buildParts(e.type, e.dna))); return apMemo.get(e.uid); };
+let apRank = null; // מקום כל בניין במדידה ובהערכה, מהאטום לשקוף
+function apRanks() {
+  if (!apRank) { const by = (f) => new Map([...ENTRIES].sort((x, y) => f(x) - f(y)).map((e, i) => [e.uid, i + 1])); apRank = { m: by((e) => apOf(e).pct), d: by((e) => e.dna[1]) }; }
+  return apRank;
+}
+const sortVal = (e, k) => (k === 'size' ? Math.max(...e.dims) : k === 'ap' ? apOf(e).pct : e.dna[k]);
 let need = { w: 60, h: 40 }, tags = [];
 const v3 = new THREE.Vector3();
 
@@ -202,10 +212,12 @@ const plateOf = (e) => e.plate;
 function layoutGallery() {
   makeThumbs();
   const key = state.sort;
-  const list = ENTRIES.filter(qHit).sort((p, r) => sortVal(p, key) - sortVal(r, key)), d = key === 'size' ? null : DIALS[key];
+  const list = ENTRIES.filter(qHit).sort((p, r) => sortVal(p, key) - sortVal(r, key)), isAp = key === 'ap', d = key === 'size' ? null : DIALS[isAp ? 1 : key], rk = isAp || key === 1 ? apRanks() : null;
   qCount(list.length, ENTRIES.length);
   // מה בדיוק ממוין, ומאיפה המספר: מדידה מהמודל, או הערכה
-  const note = d
+  const note = isAp
+    ? `<span class="tag">נמדד מהמודל</span><b>פתח, נמדד</b> הוא החלק של <b>הזכוכית והפתחים הפתוחים</b> מתוך שטח החזיתות, באחוזים. איך מודדים: מביטים על המודל מארבעת הצדדים, ובודקים במה כל קרן אופקית פוגעת ראשונה. זכוכית, פתח בקיר ומרווח בין עמודים נספרים כפתח. גגות ורצפות אינם נספרים. <b>זו מדידה של המודל, לא של הבניין עצמו</b>: היא מדויקת כמו שהמודל מפורט, והיא רואה רק חזיתות חיצוניות, ולכן בית חצר שנפתח פנימה יוצא סגור. ליד כל בניין כתוב גם מקומו בהערכה, וכך רואים איפה ההערכה סוטה מהמדידה.`
+    : d
     ? `<span class="tag est">הערכה, לא מדידה</span><b>${d.name}</b> הוא מכוון של אופי, על <b>סולם אחד לכל הבניינים</b>: 0 הוא <b>${d.low}</b>, 100 הוא <b>${d.high}</b>. המספר <b>אינו תלוי בגודל הבניין</b>: צריף וקתדרלה נשפטים על אותו סולם, לפי היחסים בתוך הבניין עצמו, ולכן אפשר להשוות ביניהם. מה נשפט: ${d.does} המספר נקבע בפרשנות של הבניין, ואינו מחושב מהמודל.`
     : `<span class="tag">מחושב מהמודל</span><b>גודל</b> הוא הצלע הארוכה של הבניין במציאות, במטרים. זה נתון מחושב, לא הערכה. שימו לב: בגלריה כל מודל מוגדל למלוא המסגרת, ולכן <b>התמונות אינן באותו קנה מידה</b>; המספר שליד כל בניין הוא ההשוואה האמיתית.`;
   $('gallery').innerHTML = `<h3><b>${list.length} מודלים</b> <span>מסודרים מהנמוך לגבוה לפי <b>${SORTS.find((x) => x[0] === key)[1]}</b>.</span></h3><p class="galNote">${note}</p>${list.length ? '' : '<p class="qEmpty">לא נמצא מודל שמתאים לחיפוש.</p>'}
@@ -221,7 +233,8 @@ function layoutGallery() {
             <small>בהדפסה: <b>1:${pl.ratio}</b> · ${big[0]} × ${big[1]} מ"מ, גובה ${big[2]}</small>
             <small>${e.hasRoof ? '<b>גג נפתח, פנים בנוי</b>' : 'גוש אטום, עדיין בלי פנים'}</small>
             <span class="cardBtns"><span class="dl" data-dl="${e.uid}" data-long="180">הורדה, חסכוני</span><span class="dl" data-dl="${e.uid}" data-long="250">הורדה, מלא</span><span class="dl" data-dl="${e.uid}" data-long="0">הורדה, אחיד 1:${familyOf(e.type, e.dna).ratio}</span><span class="dl" data-pv="${e.uid}">איך יודפס</span></span>
-            ${key === 'size' ? `<small><b>גודל: ${fmt(Math.max(...e.dims))} מ'</b></small>` : `<small style="color:${d.color}"><b>${d.name} ${e.dna[key]} מתוך 100</b></small><span class="dialBar"><i style="width:${e.dna[key]}%;background:${d.color}"></i></span><span class="dialCap"><span>${d.low}</span><span>${d.high}</span></span>`}</span></button>`;
+            ${key === 'size' ? `<small><b>גודל: ${fmt(Math.max(...e.dims))} מ'</b></small>` : isAp ? `<small style="color:${d.color}"><b>נמדד: ${apOf(e).pct}% מהחזית</b> · הערכה: ${e.dna[1]}</small><small class="rk${Math.abs(rk.m.get(e.uid) - rk.d.get(e.uid)) >= 8 ? ' gap' : ''}">מקום ${rk.m.get(e.uid)} במדידה, ${rk.d.get(e.uid)} בהערכה${Math.abs(rk.m.get(e.uid) - rk.d.get(e.uid)) >= 8 ? (rk.m.get(e.uid) < rk.d.get(e.uid) ? ': ההערכה פתוחה מהמדידה' : ': ההערכה סגורה מהמדידה') : ''}</small><span class="dialBar"><i style="width:${apOf(e).pct}%;background:${d.color}"></i></span><span class="dialCap"><span>0%</span><span>100%</span></span>`
+              : `<small style="color:${d.color}"><b>${d.name} ${e.dna[key]} מתוך 100</b>${key === 1 ? ` · נמדד: ${apOf(e).pct}% מהחזית` : ''}</small><span class="dialBar"><i style="width:${e.dna[key]}%;background:${d.color}"></i></span><span class="dialCap"><span>${d.low}</span><span>${d.high}</span></span>`}</span></button>`;
       }).join('')}`;
   for (const e of ENTRIES) photoOf(e).then((ph) => {
     const box = document.querySelector(`[data-ph="${e.uid}"]`);
@@ -306,8 +319,11 @@ function autoInsight(A, B, { shared, top, ratio, low }) {
     <li><b>מי בנה:</b> ${who}.</li>
     <li><b>מה הכי קרוב:</b> ${shared.length ? shared.join(', ') + ' (הפרש של עד 10 נקודות)' : `${low.d.name}, וגם שם הפרש של ${low.df} נקודות. אין מכוון זהה`}.</li>
     <li><b>מה הכי מפריד:</b> ${top.d.name}, הפרש של ${top.df} נקודות. ${nm(A)} ${pole(top.i, A.dna[top.i])} (${A.dna[top.i]}), ${nm(B)} ${pole(top.i, B.dna[top.i])} (${B.dna[top.i]}).</li>
+    <li><b>פתח, נמדד מהמודל:</b> ${nm(A)} ${apOf(A).pct}% מהחזית, ${nm(B)} ${apOf(B).pct}%. ${Math.sign(apOf(A).pct - apOf(B).pct) * Math.sign(A.dna[1] - B.dna[1]) < 0 ? '<b>המדידה הפוכה מההערכה</b>: לפי המכוון הסדר הפוך.' : 'המדידה וההערכה מסכימות על הסדר.'}</li>
     <li><b>גודל:</b> ${ratio < 1.3 ? 'אורך דומה' : `הגדול ארוך פי ${fmt(ratio)}`}${hRatio < 1.3 ? ', וגובה דומה' : `, והגבוה גבוה פי ${fmt(hRatio)}`}. האורך: ${fmt(Math.max(A.dims[0], A.dims[1]))} מ' מול ${fmt(Math.max(B.dims[0], B.dims[1]))} מ'. בהדפסה: 1:${A.plate.ratio} מול 1:${B.plate.ratio}.</li>
-    </ul><p class="ask">שאלה לחקירה: ${ask}</p></div>`;
+    </ul><p class="ask">שאלה לחקירה: ${ask}</p></div>
+    <div class="myNote"><label for="myNote"><b>הפרשנות שלי</b><small id="noteState">${noteOf(A.uid, B.uid) ? 'שמור' : 'נשמר לבד תוך כדי כתיבה'}</small></label>
+    <textarea id="myNote" maxlength="2000" rows="3" placeholder="מה אני רואה בהשוואה הזאת, ומה היא מלמדת" data-a="${A.uid}" data-b="${B.uid}">${esc(noteOf(A.uid, B.uid))}</textarea></div>`;
 }
 function layoutCompare() {
   clearStage();
@@ -523,7 +539,7 @@ function renderDials() {
       <div class="track"><span class="orig" style="--o:${state.item.dna[i] / 100}" title="המקור: ${state.item.dna[i]}"></span>
         <input type="range" min="0" max="100" value="${state.dna[i]}" data-i="${i}" aria-label="${d.name}" /></div>
       <div class="poles"><span>${d.low}</span><span>${d.high}</span></div>
-      <p class="does">${d.does}</p></div>`).join('');
+      <p class="does">${d.does}</p>${i === 1 ? '<p class="meas" id="apNow" title="החלק של הזכוכית והפתחים בחזיתות המודל, כפי שהוא עכשיו"></p>' : ''}</div>`).join('');
 }
 $('dials').addEventListener('input', (e) => {
   state.dna[+e.target.dataset.i] = +e.target.value;
@@ -532,7 +548,20 @@ $('dials').addEventListener('input', (e) => {
   update();
 });
 
+// המדידה החיה של הפתח: מחושבת מהמודל כפי שהוא עכשיו, מעט אחרי שהמכוון נעצר
+let apTimer = 0;
+function measureNow() {
+  clearTimeout(apTimer);
+  apTimer = setTimeout(() => {
+    const el = $('apNow');
+    if (!el || state.item.id === 'photo' && !state.item.type) return;
+    const now = aperture(buildParts(state.item.type, state.dna)).pct, same = state.dna.every((x, i) => x === state.item.dna[i]);
+    const orig = same ? now : aperture(buildParts(state.item.type, state.item.dna)).pct;
+    el.innerHTML = `<b>נמדד מהמודל: ${now}% מהחזית</b> זכוכית ופתחים${same ? '' : `. במקור: ${orig}%`}`;
+  }, 180);
+}
 function update() {
+  measureNow();
   const { item, dna } = state;
   let changed = 0;
   dna.forEach((val, i) => {
@@ -647,7 +676,7 @@ const markSort = () => [...$('sortBar').querySelectorAll('button')].forEach((b) 
 $('sortBar').addEventListener('click', (e) => {
   const k = e.target.dataset.k;
   if (k === undefined) return;
-  state.sort = k === 'size' ? k : +k;
+  state.sort = k === 'size' || k === 'ap' ? k : +k;
   markSort();
   layoutGallery();
 });
@@ -658,6 +687,30 @@ const pairOf = (a, b) => PAIRS.find((p) => (p.a === a && p.b === b) || (p.a === 
 ['cmpA', 'cmpB'].forEach((id, i) => {
   $(id).innerHTML = opts;
   $(id).onchange = (e) => { state.cmp[i] = e.target.value; renderPairs(); layoutCompare(); syncUrl(); };
+});
+let noteTimer = 0;
+$('cmpIns').addEventListener('input', (ev) => {
+  const el = ev.target;
+  if (el.id !== 'myNote') return;
+  $('noteState').textContent = 'שומר';
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(async () => {
+    const ok = await saveNote(el.dataset.a, el.dataset.b, el.value);
+    if ($('noteState')) $('noteState').textContent = ok ? 'נשמר בענן' : 'נשמר בדפדפן הזה בלבד';
+    renderMine();
+  }, 700);
+});
+// ההשוואות שהמשתמשת כתבה להן פרשנות: רשימה לחזרה מהירה, מסוננת לפי החיפוש
+function renderMine() {
+  const list = myPairs().map((r) => ({ r, A: hasUid(r.uids[0]), B: hasUid(r.uids[1]) })).filter((x) => x.A && x.B && qHitText(norm([x.A.label, x.B.label, x.A.sub, x.B.sub, x.r.note].join(' '))));
+  $('cmpMine').innerHTML = list.length ? list.map((x) => `<button type="button" data-mine="${x.r.key}" class="${state.cmp.includes(x.A.uid) && state.cmp.includes(x.B.uid) ? 'on' : ''}" title="${esc(x.r.note.slice(0, 200))}">${nm(x.A)} מול ${nm(x.B)}</button>`).join('') : `<em>${myPairs().length ? 'אין פרשנות שמתאימה לחיפוש' : 'עוד לא נכתבה פרשנות. בוחרים שני בניינים, וכותבים בתיבה "הפרשנות שלי".'}</em>`;
+  markHits($('cmpMine'));
+}
+$('cmpMine').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-mine]');
+  if (!b) return;
+  state.cmp = b.dataset.mine.split('|');
+  renderPairs(); layoutCompare(); syncUrl();
 });
 $('cmpChips').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-chip]');
@@ -684,6 +737,7 @@ function renderPairs() {
   $('cmpChips').innerHTML = chips.length ? chips.map((e) => `<button type="button" data-chip="${e.uid}" class="${state.cmp.includes(e.uid) ? 'on' : ''}" title="${e.sub} · ${e.place}${e.place ? ', ' : ''}${e.year}">${state.cmp.includes(e.uid) ? `<b>${state.cmp.indexOf(e.uid) + 1}</b>` : ''}${e.label}</button>`).join('') : '<em>לא נמצא בניין שמתאים לחיפוש</em>';
   $('cmpPairs').innerHTML = pl.length || k ? (pl.length ? '' : '<em>אין בסוג הזה השוואה שמתאימה לחיפוש</em>') + pl.map((p) => `<button type="button" data-i="${p.i}" class="${p.a === state.cmp[0] && p.b === state.cmp[1] ? 'on' : ''}" title="${p.q}">${nm(p.A)} מול ${nm(p.B)}</button>`).join('') : qw.length ? '<em>לא נמצאה השוואה שמתאימה לחיפוש</em>' : '<em>קודם בוחרים סוג תובנה, או מקלידים מילת חיפוש</em>';
   markHits($('cmpReady')); markHits($('cmpChips'));
+  renderMine();
   $('cmpReset').hidden = !(state.kind || state.cmp[0] || state.cmp[1]);
 }
 function resetCompare(cm = state.cm) {
@@ -842,6 +896,7 @@ $('prints').addEventListener('click', (ev) => {
   select(withProject(byId(it.id), it.key));
 });
 loadPrints().then(() => (state.mode === 'prints' ? layoutPrints() : null));
+loadNotes().then(() => { if (state.mode === 'compare') { renderPairs(); if (!document.activeElement || document.activeElement.id !== 'myNote') layoutCompare(); } });
 
 // ---------- פרויקט העוגן: התמונה שהמודל נשען עליה ----------
 const refCache = {};

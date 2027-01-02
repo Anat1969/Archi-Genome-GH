@@ -171,3 +171,13 @@ console.log(`עבר: ${ALL.length} מודלים שונים, ${checked} מודל�
   for (const p of d.PAIRS) { const A = d.ENTRIES.find((e) => e.uid === p.a), B = d.ENTRIES.find((e) => e.uid === p.b);
     assert.ok(A && B, `השוואה עם מודל שלא קיים: ${p.a} מול ${p.b}`); assert.ok(keys.includes(p.kind) && p.q && p.story, `השוואה בלי תיק או שאלה: ${p.a}`);
     assert.ok(d.similarity(A.dna, B.dna) < 100, `גנום זהה בהשוואה ${p.a} מול ${p.b}`); } }
+
+// מדידת הפתח מתוך המודל: בית זכוכית פתוח בהרבה מקופסת בטון, והתוצאה תמיד אחוז תקין
+const { aperture } = await import('../src/measure.js');
+{
+  const ap = (name) => { const e = ENTRIES.find((x) => x.titleEn === name); return aperture(buildParts(e.type, e.dna)).pct; };
+  assert.ok(ap('Farnsworth House') >= 40, 'בית פרנסוורת אמור להיות פתוח');
+  assert.ok(ap('Azuma House') <= 10, 'בית אזומה אמור להיות סגור');
+  for (const e of ENTRIES) { const r = aperture(buildParts(e.type, e.dna)); assert.ok(r.pct >= 0 && r.pct <= 100 && r.by.length === 4, e.titleEn); }
+  console.log('מדידת הפתח תקינה');
+}
